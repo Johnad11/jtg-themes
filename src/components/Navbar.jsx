@@ -30,18 +30,13 @@ export default function Navbar({
                 className="w-8 h-8 object-contain drop-shadow-[0_0_8px_rgba(27,166,87,0.6)] group-hover:scale-105 transition-transform"
               />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-2xl tracking-tight bg-gradient-to-r from-white via-slate-100 to-[#1BA657] bg-clip-text text-transparent">
-                  JTG
-                </span>
-                <span className="font-light text-2xl tracking-wide text-slate-300">
-                  Themes
-                </span>
-              </div>
-              <p className="text-[10px] uppercase tracking-widest text-[#FFB800] font-semibold -mt-1">
-                Digital Storefront
-              </p>
+            <div className="flex items-center gap-1.5">
+              <span className="font-extrabold text-2xl tracking-tight bg-gradient-to-r from-white via-slate-100 to-[#1BA657] bg-clip-text text-transparent">
+                JTG
+              </span>
+              <span className="font-light text-2xl tracking-wide text-slate-300">
+                Themes
+              </span>
             </div>
           </div>
 

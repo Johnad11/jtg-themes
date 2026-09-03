@@ -15,12 +15,19 @@ export const DEVICE_TYPES = [
   "Complete Ecosystem Bundle"
 ];
 
+export const ASSET_TYPES = [
+  "All",
+  "Wallpapers",
+  "Themes"
+];
+
 export const PRODUCTS = [
   {
     id: "jtg-fx-bull-suite",
     title: "Bull Market FX Trader Suite",
     tagline: "High-frequency candlestick aesthetics & dark terminal minimalism for forex traders.",
     category: "FX & Charts",
+    productType: "Theme",
     deviceType: "Complete Ecosystem Bundle",
     priceNGN: 4500,
     priceUSD: 5.80,
@@ -67,6 +74,7 @@ export const PRODUCTS = [
     title: "Satoshi Cyber Crypto Bundle",
     tagline: "Futuristic Web3 cyber grid themes with neon ledger accents for crypto degens.",
     category: "Crypto & Web3",
+    productType: "Theme",
     deviceType: "iPhone/Android",
     priceNGN: 3200,
     priceUSD: 4.10,
@@ -104,9 +112,10 @@ export const PRODUCTS = [
   },
   {
     id: "jtg-defi-alpha-terminal",
-    title: "DeFi Alpha Terminal",
+    title: "DeFi Alpha Terminal Wallpapers",
     tagline: "Bloomberg Terminal inspired dark minimalism with emerald yields & liquidity indicators.",
     category: "DeFi & Alpha",
+    productType: "Wallpaper",
     deviceType: "Mac/PC",
     priceNGN: 3800,
     priceUSD: 4.90,
@@ -116,7 +125,7 @@ export const PRODUCTS = [
     downloads: 810,
     isFeatured: false,
     isBundle: false,
-    badgeText: "Popular",
+    badgeText: "Popular Wallpaper",
     itemCount: "14 Wallpapers + 32 Terminal Folders",
     includedAssets: [
       "8 Ultrawide 5120x1440 Dual-Monitor Wallpapers",
@@ -147,6 +156,7 @@ export const PRODUCTS = [
     title: "Wall Street Wealth Executive",
     tagline: "Matte obsidian, brushed gold accents & executive wealth aesthetics for high earners.",
     category: "Finance & Wealth",
+    productType: "Theme",
     deviceType: "Complete Ecosystem Bundle",
     priceNGN: 5500,
     priceUSD: 7.10,
@@ -190,9 +200,10 @@ export const PRODUCTS = [
   },
   {
     id: "jtg-mindset-hustle-matrix",
-    title: "Mindset & Hustle Matrix",
+    title: "Mindset & Hustle Matrix Wallpapers",
     tagline: "Disciplined obsidian quotes, focus grids & minimalist habit tracking wallpapers.",
     category: "Motivation & Mindset",
+    productType: "Wallpaper",
     deviceType: "iPhone/Android",
     priceNGN: 2500,
     priceUSD: 3.20,
@@ -202,7 +213,7 @@ export const PRODUCTS = [
     downloads: 720,
     isFeatured: false,
     isBundle: false,
-    badgeText: "Starter Pack",
+    badgeText: "Wallpaper Pack",
     itemCount: "18 Wallpapers + 40 Minimalist Icons",
     includedAssets: [
       "12 OLED Deep Slate Motivational Quote Mobile Wallpapers",
@@ -229,10 +240,51 @@ export const PRODUCTS = [
     downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-mindset-matrix-v1.zip"
   },
   {
+    id: "jtg-oled-candlestick-wallpapers",
+    title: "OLED Candlestick 8K Wallpapers",
+    tagline: "Pure ultra-dark OLED trading floor candlestick chart wallpapers in 4K & 8K.",
+    category: "FX & Charts",
+    productType: "Wallpaper",
+    deviceType: "Mac/PC",
+    priceNGN: 2200,
+    priceUSD: 2.80,
+    originalPriceNGN: 3500,
+    rating: 4.94,
+    reviewsCount: 88,
+    downloads: 1120,
+    isFeatured: true,
+    isBundle: false,
+    badgeText: "8K Wallpaper",
+    itemCount: "16 8K & 4K OLED Candlestick Wallpapers",
+    includedAssets: [
+      "8 8K Ultra-Wide Desktop Wallpapers (7680x4320 & 5120x1440)",
+      "8 4K Vertical OLED Mobile Wallpapers for iPhone & Android",
+      "High-contrast institutional order block colorways",
+      "Instant 1-Click ZIP Delivery"
+    ],
+    deviceBadge: "Mobile + Desktop",
+    previews: [
+      {
+        url: "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?auto=format&fit=crop&w=1200&q=80",
+        type: "MacBook Mockup",
+        title: "8K Candlestick Chart Display"
+      },
+      {
+        url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
+        type: "iPhone Mockup",
+        title: "OLED Candlestick Mobile Wallpaper"
+      }
+    ],
+    downloadSize: "75 MB (ZIP Bundle)",
+    fileFormat: "PNG (8K & 4K UHD)",
+    downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-oled-candlestick-8k.zip"
+  },
+  {
     id: "jtg-ultimate-trader-ecosystem",
     title: "Ultimate Trader Ecosystem Bundle",
-    tagline: "The master collection: All 5 signature suites combined into one ultimate multi-device setup.",
+    tagline: "The master collection: All signature suites combined into one ultimate multi-device setup.",
     category: "FX & Charts",
+    productType: "Theme",
     deviceType: "Complete Ecosystem Bundle",
     priceNGN: 9800,
     priceUSD: 12.60,

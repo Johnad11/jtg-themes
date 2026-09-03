@@ -1,8 +1,10 @@
 import React from "react";
-import { CATEGORIES, DEVICE_TYPES } from "../data/themesData";
-import { SlidersHorizontal, Smartphone, Monitor, ShieldCheck, Layers, RefreshCw } from "lucide-react";
+import { CATEGORIES, DEVICE_TYPES, ASSET_TYPES } from "../data/themesData";
+import { SlidersHorizontal, Smartphone, Monitor, Layers, RefreshCw, Image, Palette } from "lucide-react";
 
 export default function FilterBar({
+  selectedType,
+  setSelectedType,
   selectedCategory,
   setSelectedCategory,
   selectedDevice,
@@ -12,7 +14,11 @@ export default function FilterBar({
   totalResults,
   onResetFilters
 }) {
-  const hasActiveFilters = selectedCategory !== "All" || selectedDevice !== "All" || sortBy !== "featured";
+  const hasActiveFilters =
+    selectedType !== "All" ||
+    selectedCategory !== "All" ||
+    selectedDevice !== "All" ||
+    sortBy !== "featured";
 
   const getDeviceIcon = (device) => {
     switch (device) {
@@ -29,6 +35,34 @@ export default function FilterBar({
 
   return (
     <div className="w-full space-y-4 mb-8">
+      {/* Top Filter Bar: Asset Type Toggle (All | Wallpapers | Themes) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#070a1e] border border-[rgba(22,44,153,0.35)] shadow-inner">
+          {ASSET_TYPES.map((type) => {
+            const isActive = selectedType === type;
+            return (
+              <button
+                key={type}
+                onClick={() => setSelectedType(type)}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                  isActive
+                    ? "bg-[#1BA657] text-white shadow-[0_0_15px_rgba(27,166,87,0.4)]"
+                    : "text-slate-400 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                {type === "Wallpapers" && <Image className="w-4 h-4 text-sky-400" />}
+                {type === "Themes" && <Palette className="w-4 h-4 text-emerald-400" />}
+                <span>{type}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="text-xs text-slate-400 font-mono">
+          Showing <span className="text-white font-bold">{totalResults}</span> {totalResults === 1 ? "Result" : "Results"}
+        </div>
+      </div>
+
       {/* Category Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1.5 shrink-0">
@@ -40,7 +74,7 @@ export default function FilterBar({
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                 isActive
                   ? "bg-[#1BA657] text-white shadow-[0_0_15px_rgba(27,166,87,0.4)] border border-[#22c55e]"
                   : "glass-button-secondary text-slate-300 hover:text-white hover:border-[#162c99]"
@@ -66,7 +100,7 @@ export default function FilterBar({
               <button
                 key={device}
                 onClick={() => setSelectedDevice(device)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
                   isActive
                     ? "bg-slate-100 text-slate-900 font-semibold shadow-sm"
                     : "bg-[#111633]/60 text-slate-300 hover:bg-[#1e295d] border border-[#162c99]/30"
@@ -99,16 +133,12 @@ export default function FilterBar({
           {hasActiveFilters && (
             <button
               onClick={onResetFilters}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 transition cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Reset Filters
             </button>
           )}
-
-          <span className="text-xs text-slate-400 border-l border-slate-700 pl-3">
-            {totalResults} {totalResults === 1 ? "Theme" : "Themes"}
-          </span>
         </div>
 
       </div>

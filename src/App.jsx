@@ -14,10 +14,13 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PRODUCTS } from "./data/themesData";
 import { triggerPaystackCheckout } from "./services/paystackService";
 import { sendThemeDeliveryEmail } from "./services/emailDeliveryService";
-import { Sparkles, ShieldCheck, Zap, Layers, RefreshCw } from "lucide-react";
+import { Sparkles, RefreshCw } from "lucide-react";
 
 // Catalog Storefront View Component
 function CatalogStorefront({
+  currentUser,
+  selectedType,
+  setSelectedType,
   selectedCategory,
   setSelectedCategory,
   selectedDevice,
@@ -30,47 +33,32 @@ function CatalogStorefront({
   onBuyNow,
   onAddToCart
 }) {
-  return (
-    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Hero Banner Section */}
-      <section className="relative rounded-3xl p-8 sm:p-12 glass-panel border border-[rgba(22,44,153,0.35)] overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-glow-orb-1 pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-glow-orb-2 pointer-events-none" />
+  const usernameDisplay = currentUser?.name
+    ? currentUser.name.toUpperCase()
+    : "TRADER";
 
-        <div className="relative z-10 max-w-2xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1BA657]/20 border border-[#1BA657]/40 text-[#1BA657] text-xs font-bold uppercase tracking-wider">
-            <Zap className="w-3.5 h-3.5 fill-[#1BA657]" />
-            <span>Next-Gen FX & Web3 Digital Assets</span>
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
-            High-Performance <br />
+  return (
+    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      {/* Sleek Compact Welcome Card */}
+      <section className="relative rounded-2xl p-6 sm:p-7 glass-panel border border-[rgba(22,44,153,0.35)] overflow-hidden shadow-lg">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-glow-orb-1 opacity-40 pointer-events-none" />
+        <div className="relative z-10 space-y-1.5">
+          <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2 flex-wrap">
+            <span>WELCOME</span>
             <span className="bg-gradient-to-r from-[#1BA657] via-emerald-400 to-[#FFB800] bg-clip-text text-transparent">
-              Digital Themes & Setups
+              {usernameDisplay}
             </span>
           </h1>
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            Elevate your trading workstation with OLED candlestick wallpapers, handcrafted FX & Web3 app icons, and custom lockscreen widgets for iOS, Android & Desktop. Instant email delivery on every purchase.
+          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+            Elevate your gadgets with sleek, handcrafted wallpapers and themes from Johnad Traders Group
           </p>
-          <div className="flex flex-wrap items-center gap-4 pt-2">
-            <button
-              onClick={() => {
-                setSelectedDevice("Complete Ecosystem Bundle");
-              }}
-              className="px-6 py-3.5 rounded-xl glass-button-primary font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
-            >
-              <Layers className="w-4 h-4 text-white" />
-              Explore Ecosystem Bundles
-            </button>
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              <ShieldCheck className="w-4 h-4 text-[#1BA657]" />
-              <span>Instant Automated Email Delivery • Paystack Verified</span>
-            </div>
-          </div>
         </div>
       </section>
 
       {/* Filter System & Pills */}
       <FilterBar
+        selectedType={selectedType}
+        setSelectedType={setSelectedType}
         selectedCategory={selectedCategory}
         setSelectedCategory={setSelectedCategory}
         selectedDevice={selectedDevice}
@@ -163,6 +151,7 @@ function MainStoreApp() {
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedType, setSelectedType] = useState("All");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedDevice, setSelectedDevice] = useState("All");
   const [sortBy, setSortBy] = useState("featured");
@@ -201,6 +190,7 @@ function MainStoreApp() {
 
   const handleResetFilters = () => {
     setSearchQuery("");
+    setSelectedType("All");
     setSelectedCategory("All");
     setSelectedDevice("All");
     setSortBy("featured");
@@ -303,6 +293,14 @@ function MainStoreApp() {
 
   // Filter Products Logic
   const filteredProducts = PRODUCTS.filter((product) => {
+    if (selectedType !== "All") {
+      if (selectedType === "Wallpapers" && product.productType !== "Wallpaper") {
+        return false;
+      }
+      if (selectedType === "Themes" && product.productType !== "Theme") {
+        return false;
+      }
+    }
     if (selectedCategory !== "All" && product.category !== selectedCategory) {
       return false;
     }
@@ -355,6 +353,9 @@ function MainStoreApp() {
           path="/"
           element={
             <CatalogStorefront
+              currentUser={currentUser}
+              selectedType={selectedType}
+              setSelectedType={setSelectedType}
               selectedCategory={selectedCategory}
               setSelectedCategory={setSelectedCategory}
               selectedDevice={selectedDevice}

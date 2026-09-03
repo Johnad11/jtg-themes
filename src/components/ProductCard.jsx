@@ -13,23 +13,32 @@ export default function ProductCard({
   return (
     <div className="group relative flex flex-col rounded-2xl glass-card overflow-hidden transition-all duration-300">
       
-      {/* Aspect Ratio Image Container */}
-      <div className="relative w-full aspect-[16/10] bg-[#070a1e] overflow-hidden">
-        
-        {/* Image with subtle hover zoom */}
+      {/* Aspect Ratio Image Container with Anti-Rip & Right-Click Lock */}
+      <div
+        className="relative w-full aspect-[16/10] bg-[#070a1e] overflow-hidden select-none"
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {/* Protected Preview Image */}
         <img
           src={mainPreview}
           alt={product.title}
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"
+          draggable={false}
+          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100 no-rip pointer-events-none"
           loading="lazy"
         />
 
-        {/* Watermark Overlay Grid */}
-        <div className="absolute inset-0 watermark-overlay pointer-events-none flex items-center justify-center">
-          <span className="watermark-text text-white/30 text-xs font-bold rotate-[-20deg]">
-            JTG THEMES OFFICIAL • SAMPLE
+        {/* Watermark Overlay Lattice */}
+        <div className="absolute inset-0 watermark-overlay pointer-events-none flex flex-col items-center justify-center gap-1.5">
+          <span className="watermark-text text-white/35 text-xs font-bold rotate-[-15deg]">
+            JTG THEMES • PREVIEW
+          </span>
+          <span className="watermark-text text-white/20 text-[10px] font-mono rotate-[-15deg]">
+            SAMPLE ONLY
           </span>
         </div>
+
+        {/* Invisible Click / Drag Shield Layer */}
+        <div className="absolute inset-0 bg-transparent z-10 pointer-events-auto" onContextMenu={(e) => e.preventDefault()} />
 
         {/* Top Badges */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">

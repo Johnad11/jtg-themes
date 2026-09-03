@@ -55,12 +55,16 @@ export default function QuickViewModal({
           {/* Left Column: Watermarked Preview Carousel */}
           <div className="flex flex-col gap-4">
             
-            {/* Main Preview Container */}
-            <div className="relative w-full aspect-[4/3] rounded-2xl bg-[#070a1e] border border-[rgba(22,44,153,0.3)] overflow-hidden group">
+            {/* Main Preview Container with Anti-Rip & Right-Click Lock */}
+            <div
+              className="relative w-full aspect-[4/3] rounded-2xl bg-[#070a1e] border border-[rgba(22,44,153,0.3)] overflow-hidden group select-none"
+              onContextMenu={(e) => e.preventDefault()}
+            >
               <img
                 src={currentPreview.url}
                 alt={currentPreview.title}
-                className="w-full h-full object-cover transition-all duration-300"
+                draggable={false}
+                className="w-full h-full object-cover transition-all duration-300 no-rip pointer-events-none"
               />
 
               {/* Watermark Pattern Overlay */}
@@ -108,7 +112,7 @@ export default function QuickViewModal({
                       activeImageIndex === idx ? "border-[#1BA657] scale-105" : "border-slate-800 opacity-60 hover:opacity-100"
                     }`}
                   >
-                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                    <img src={img.url} alt="" draggable={false} className="w-full h-full object-cover no-rip pointer-events-none select-none" />
                   </button>
                 ))}
               </div>

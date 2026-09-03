@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { X, CheckCircle2, ChevronLeft, ChevronRight, Zap, ShoppingBag, ShieldCheck, FileText, Smartphone, HardDrive, Star } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 export default function QuickViewModal({
   product,
@@ -10,9 +11,11 @@ export default function QuickViewModal({
 }) {
   if (!product) return null;
 
+  const { currentUser } = useAuth();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerEmail, setCustomerEmail] = useState(currentUser?.email || "");
   const [emailError, setEmailError] = useState("");
+
 
   const formatPrice = (ngn, usd) => {
     if (currency === "USD") {

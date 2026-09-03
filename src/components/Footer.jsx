@@ -9,9 +9,9 @@ export default function Footer({ onResetFilters }) {
           
           {/* Brand Info */}
           <div className="space-y-4 md:col-span-1">
-            <div className="flex items-center gap-2 cursor-pointer" onClick={onResetFilters}>
-              <div className="w-8 h-8 rounded-lg bg-[#1BA657] flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-white" />
+            <div className="flex items-center gap-2.5 cursor-pointer" onClick={onResetFilters}>
+              <div className="w-9 h-9 rounded-xl bg-[#111633] border border-[rgba(22,44,153,0.4)] flex items-center justify-center p-1">
+                <img src="/logo.png" alt="JTG Themes" className="w-7 h-7 object-contain" />
               </div>
               <span className="font-extrabold text-xl text-white">JTG Themes</span>
             </div>

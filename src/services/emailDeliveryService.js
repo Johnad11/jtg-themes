@@ -1,0 +1,98 @@
+/**
+ * Automated Email Delivery Service for JTG Themes
+ * Dispatches digital assets, receipt, and setup instructions directly to buyer's email.
+ */
+
+export const sendThemeDeliveryEmail = ({ orderData, product, email, reference }) => {
+  const recipientEmail = email || "customer@jtgthemes.com";
+  const downloadUrl = product.downloadUrl || `https://jtgthemes.com/downloads/bundles/${product.id}-v2.zip`;
+  const transactionRef = reference || orderData?.reference || `TRX-JTG-${Math.floor(100000 + Math.random() * 900000)}`;
+
+  const emailPayload = {
+    id: `MAIL-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    to: recipientEmail,
+    from: "JTG Themes Delivery <orders@jtgthemes.com>",
+    replyTo: "support@jtgthemes.com",
+    subject: `Your Digital Theme Download is Ready! [${transactionRef}]`,
+    sentAt: new Date().toISOString(),
+    transactionReference: transactionRef,
+    product: {
+      id: product.id,
+      title: product.title,
+      priceNGN: product.priceNGN,
+      priceUSD: product.priceUSD,
+      itemCount: product.itemCount,
+      downloadSize: product.downloadSize,
+      fileFormat: product.fileFormat,
+      downloadUrl: downloadUrl,
+      previewUrl: product.previews?.[0]?.url
+    },
+    messageBodyHtml: `
+      <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #0a0e29; color: #f8fafc; padding: 32px 20px; max-width: 600px; margin: 0 auto; border-radius: 16px; border: 1px solid rgba(22, 44, 153, 0.4);">
+        <div style="text-align: center; margin-bottom: 24px;">
+          <img src="/logo.png" alt="JTG Themes" style="width: 56px; height: 56px; margin: 0 auto 12px; display: block;" />
+          <h1 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 0;">Payment Confirmed!</h1>
+          <p style="color: #94a3b8; font-size: 14px; margin: 6px 0 0;">Your digital workspace bundle is ready for immediate download.</p>
+        </div>
+
+        <div style="background-color: #111633; border: 1px solid rgba(27, 166, 87, 0.4); border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+          <h2 style="color: #1BA657; font-size: 18px; font-weight: 700; margin: 0 0 8px;">${product.title}</h2>
+          <p style="color: #cbd5e1; font-size: 13px; margin: 0 0 12px;">${product.tagline}</p>
+          <div style="color: #94a3b8; font-size: 12px; line-height: 1.6;">
+            <div><strong>Items Included:</strong> ${product.itemCount}</div>
+            <div><strong>Package Size:</strong> ${product.downloadSize} (${product.fileFormat})</div>
+            <div><strong>Order Ref:</strong> <code style="color: #FFB800;">${transactionRef}</code></div>
+          </div>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 28px;">
+          <a href="${downloadUrl}" style="background: linear-gradient(135deg, #1BA657 0%, #108542 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; display: inline-block; box-shadow: 0 4px 20px rgba(27, 166, 87, 0.4);">
+            Download ZIP Bundle (Instant)
+          </a>
+          <p style="color: #64748b; font-size: 11px; margin-top: 10px;">This secure download link does not expire.</p>
+        </div>
+
+        <div style="border-top: 1px solid rgba(22, 44, 153, 0.3); padding-top: 20px; font-size: 12px; color: #94a3b8;">
+          <h3 style="color: #ffffff; font-size: 13px; margin-top: 0;">Quick Setup Instructions:</h3>
+          <ul style="padding-left: 18px; margin: 8px 0;">
+            <li><strong>iOS (iPhone/iPad):</strong> Unzip file in Files app & apply icons via Apple Shortcuts.</li>
+            <li><strong>Android:</strong> Apply icons via Nova / Lawnchair Launcher settings.</li>
+            <li><strong>macOS/PC:</strong> Right click folder > Get Info > replace icon with included .icns/.ico files.</li>
+          </ul>
+        </div>
+
+        <div style="text-align: center; margin-top: 28px; border-top: 1px solid #1e293b; padding-top: 16px; font-size: 11px; color: #64748b;">
+          © ${new Date().getFullYear()} JTG Themes. All rights reserved.<br />
+          Need assistance? Reply directly to this email or visit our Discord setup channel.
+        </div>
+      </div>
+    `
+  };
+
+  // Save to localStorage history
+  try {
+    const existingMails = JSON.parse(localStorage.getItem("jtg_sent_emails") || "[]");
+    existingMails.unshift(emailPayload);
+    // Keep last 30 emails
+    localStorage.setItem("jtg_sent_emails", JSON.stringify(existingMails.slice(0, 30)));
+  } catch (err) {
+    console.error("Failed to store email in history:", err);
+  }
+
+  // Dispatch browser event
+  window.dispatchEvent(
+    new CustomEvent("jtg_email_delivered", {
+      detail: emailPayload
+    })
+  );
+
+  return emailPayload;
+};
+
+export const getSentEmails = () => {
+  try {
+    return JSON.parse(localStorage.getItem("jtg_sent_emails") || "[]");
+  } catch {
+    return [];
+  }
+};

@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { CheckCircle2, Download, ShieldCheck, ChevronDown, ChevronUp, ArrowLeft, Smartphone, Monitor, Layers, FileArchive, Copy, Check } from "lucide-react";
+import { CheckCircle2, Download, ChevronDown, ChevronUp, ArrowLeft, Smartphone, Monitor, Layers, FileArchive, Copy, Check, Mail, ExternalLink } from "lucide-react";
 
 export default function SuccessView({
   orderData,
-  onReturnToStore
+  onReturnToStore,
+  onOpenEmailPreview
 }) {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("ios");
@@ -47,12 +48,22 @@ export default function SuccessView({
     <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8 animate-fadeIn">
       
       {/* Top Navigation */}
-      <button
-        onClick={onReturnToStore}
-        className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white transition"
-      >
-        <ArrowLeft className="w-4 h-4 text-[#1BA657]" /> Back to Digital Storefront
-      </button>
+      <div className="flex items-center justify-between">
+        <button
+          onClick={onReturnToStore}
+          className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white transition"
+        >
+          <ArrowLeft className="w-4 h-4 text-[#1BA657]" /> Back to Digital Storefront
+        </button>
+
+        <button
+          onClick={onOpenEmailPreview}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-button-secondary text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+        >
+          <Mail className="w-3.5 h-3.5" />
+          <span>View Dispatched Email Receipt</span>
+        </button>
+      </div>
 
       {/* Main Order Success Banner */}
       <div className="p-8 rounded-3xl glass-panel border border-[#1BA657]/40 shadow-[0_0_50px_rgba(27,166,87,0.15)] text-center space-y-6 relative overflow-hidden">
@@ -60,9 +71,12 @@ export default function SuccessView({
         {/* Glow ambient background */}
         <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-glow-orb-1 pointer-events-none" />
 
-        {/* Checkmark Badge */}
-        <div className="relative inline-flex items-center justify-center w-20 h-20 rounded-full bg-[#1BA657]/20 border border-[#1BA657] text-[#1BA657] shadow-[0_0_30px_rgba(27,166,87,0.5)] animate-bounce">
-          <CheckCircle2 className="w-10 h-10" />
+        {/* Checkmark Badge with Logo */}
+        <div className="relative inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-[#111633] border border-[#1BA657] shadow-[0_0_30px_rgba(27,166,87,0.5)] p-2">
+          <img src="/logo.png" alt="JTG Logo" className="w-12 h-12 object-contain" />
+          <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#1BA657] flex items-center justify-center text-white">
+            <Check className="w-3.5 h-3.5 stroke-[3]" />
+          </div>
         </div>
 
         <div>
@@ -70,11 +84,34 @@ export default function SuccessView({
             Paystack Verification Confirmed
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-white mt-3">
-            Payment Successful!
+            Payment & Delivery Successful!
           </h1>
           <p className="text-sm text-slate-300 max-w-lg mx-auto mt-2">
-            Thank you for purchasing <strong className="text-white">{product.title}</strong>. Your digital download link is now permanently unlocked below.
+            Thank you for purchasing <strong className="text-white">{product.title}</strong>. Your digital bundle and license receipt have been dispatched to your email.
           </p>
+        </div>
+
+        {/* Email Notification Callout Banner */}
+        <div className="max-w-md mx-auto p-4 rounded-2xl bg-[#111633]/90 border border-emerald-500/40 flex items-center justify-between gap-3 text-left">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
+              <Mail className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                <span>Sent to Your Email</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              </div>
+              <p className="text-[11px] text-slate-300 font-mono truncate">{customerEmail}</p>
+            </div>
+          </div>
+          <button
+            onClick={onOpenEmailPreview}
+            className="px-3 py-1.5 rounded-lg glass-button-primary text-xs font-bold shrink-0 flex items-center gap-1"
+          >
+            <span>Inspect</span>
+            <ExternalLink className="w-3 h-3" />
+          </button>
         </div>
 
         {/* Transaction Metadata Card */}
@@ -94,14 +131,9 @@ export default function SuccessView({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-slate-400">Delivery Email:</span>
-            <span className="font-mono text-slate-200">{customerEmail}</span>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400">Status:</span>
+            <span className="text-slate-400">Delivery Status:</span>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-              Verified / Ready
+              Delivered & Active
             </span>
           </div>
         </div>

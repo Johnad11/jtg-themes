@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { X, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Zap, Tag } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 export default function CartDrawer({
   isOpen,
@@ -12,11 +13,13 @@ export default function CartDrawer({
 }) {
   if (!isOpen) return null;
 
+  const { currentUser } = useAuth();
   const [discountCode, setDiscountCode] = useState("");
   const [discountPercent, setDiscountPercent] = useState(0);
   const [promoMessage, setPromoMessage] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(currentUser?.email || "");
   const [emailError, setEmailError] = useState("");
+
 
   const applyPromo = (e) => {
     e.preventDefault();

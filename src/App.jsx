@@ -6,11 +6,18 @@ import QuickViewModal from "./components/QuickViewModal";
 import CartDrawer from "./components/CartDrawer";
 import SuccessView from "./components/SuccessView";
 import Footer from "./components/Footer";
+import AuthModal from "./components/AuthModal";
+import UserLibraryDrawer from "./components/UserLibraryDrawer";
+import EmailPreviewModal from "./components/EmailPreviewModal";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PRODUCTS } from "./data/themesData";
 import { triggerPaystackCheckout } from "./services/paystackService";
-import { Sparkles, ShieldCheck, Zap, Layers, RefreshCw, ShoppingBag, ArrowRight } from "lucide-react";
+import { sendThemeDeliveryEmail } from "./services/emailDeliveryService";
+import { Sparkles, ShieldCheck, Zap, Layers, RefreshCw } from "lucide-react";
 
-export default function App() {
+function MainStoreApp() {
+  const { currentUser, addPurchasedProduct } = useAuth();
+
   // Navigation & View Routing State
   const [currentView, setCurrentView] = useState("store"); // 'store' | 'success'
   const [successOrderData, setSuccessOrderData] = useState(null);
@@ -30,6 +37,12 @@ export default function App() {
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
 
+  // New Modals State: Auth, Library, Email Preview
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [activeDeliveredEmail, setActiveDeliveredEmail] = useState(null);
+
   // Check URL params on mount for /success?reference=...
   useEffect(() => {
     const handleUrlChange = () => {
@@ -38,11 +51,24 @@ export default function App() {
       if (ref || window.location.pathname === "/success") {
         const prodId = params.get("product_id");
         const matchedProd = PRODUCTS.find((p) => p.id === prodId) || PRODUCTS[0];
-        setSuccessOrderData({
+        const userEmail = params.get("email") || currentUser?.email || "trader@jtgthemes.com";
+        const orderInfo = {
           reference: ref || `TRX-JTG-${Math.floor(100000 + Math.random() * 900000)}`,
           product: matchedProd,
-          email: params.get("email") || "trader@jtgthemes.com"
+          email: userEmail
+        };
+        setSuccessOrderData(orderInfo);
+        
+        // Ensure email delivery record exists
+        const emailResult = sendThemeDeliveryEmail({
+          orderData: orderInfo,
+          product: matchedProd,
+          email: userEmail,
+          reference: orderInfo.reference
         });
+        setActiveDeliveredEmail(emailResult);
+        addPurchasedProduct(orderInfo);
+
         setCurrentView("success");
       } else {
         setCurrentView("store");
@@ -52,7 +78,7 @@ export default function App() {
     handleUrlChange();
     window.addEventListener("popstate", handleUrlChange);
     return () => window.removeEventListener("popstate", handleUrlChange);
-  }, []);
+  }, [currentUser]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -82,21 +108,39 @@ export default function App() {
   };
 
   // Direct Paystack Buy Handler
-  const handleBuyNow = (product, email = "trader@jtgthemes.com") => {
+  const handleBuyNow = (product, customEmail) => {
+    const buyerEmail = customEmail || currentUser?.email || "trader@jtgthemes.com";
     showToast(`Initializing Paystack Checkout for ${product.title}...`);
+    
     triggerPaystackCheckout({
-      email,
+      email: buyerEmail,
       amountNGN: product.priceNGN,
       product,
       onSuccess: (response) => {
-        showToast("Payment verified! Redirecting to download page...");
-        const newUrl = `${window.location.pathname}?reference=${response.reference}&product_id=${product.id}&email=${encodeURIComponent(response.email)}`;
-        window.history.pushState({}, "", newUrl);
-        setSuccessOrderData({
+        showToast("Payment verified! Digital theme dispatched to email...");
+        
+        const orderInfo = {
           reference: response.reference,
           product,
-          email: response.email
+          email: response.email || buyerEmail
+        };
+
+        // Automated Email Delivery
+        const deliveredMail = sendThemeDeliveryEmail({
+          orderData: orderInfo,
+          product,
+          email: orderInfo.email,
+          reference: orderInfo.reference
         });
+        setActiveDeliveredEmail(deliveredMail);
+
+        // Save to user's permanent library
+        addPurchasedProduct(orderInfo);
+
+        const newUrl = `${window.location.pathname}?reference=${response.reference}&product_id=${product.id}&email=${encodeURIComponent(orderInfo.email)}`;
+        window.history.pushState({}, "", newUrl);
+
+        setSuccessOrderData(orderInfo);
         setCurrentView("success");
         setQuickViewProduct(null);
       },
@@ -109,23 +153,52 @@ export default function App() {
   // Cart Paystack Checkout Handler
   const handleCheckoutCart = ({ email, amountNGN, items }) => {
     const mainProduct = items[0] || PRODUCTS[0];
+    const buyerEmail = email || currentUser?.email || "trader@jtgthemes.com";
+
     showToast("Initializing Paystack Checkout for Cart items...");
     triggerPaystackCheckout({
-      email,
+      email: buyerEmail,
       amountNGN,
       product: {
         ...mainProduct,
         title: items.length > 1 ? `${mainProduct.title} + ${items.length - 1} more` : mainProduct.title
       },
       onSuccess: (response) => {
-        showToast("Payment verified! Redirecting to download page...");
-        const newUrl = `${window.location.pathname}?reference=${response.reference}&product_id=${mainProduct.id}&email=${encodeURIComponent(response.email)}`;
-        window.history.pushState({}, "", newUrl);
-        setSuccessOrderData({
+        showToast("Payment verified! Digital themes dispatched to email...");
+
+        const orderInfo = {
           reference: response.reference,
           product: mainProduct,
-          email: response.email
+          email: buyerEmail
+        };
+
+        // Automated Email Delivery for all items in cart
+        items.forEach((item) => {
+          sendThemeDeliveryEmail({
+            orderData: orderInfo,
+            product: item,
+            email: buyerEmail,
+            reference: orderInfo.reference
+          });
+          addPurchasedProduct({
+            reference: orderInfo.reference,
+            product: item,
+            email: buyerEmail
+          });
         });
+
+        const deliveredMail = sendThemeDeliveryEmail({
+          orderData: orderInfo,
+          product: mainProduct,
+          email: buyerEmail,
+          reference: orderInfo.reference
+        });
+        setActiveDeliveredEmail(deliveredMail);
+
+        const newUrl = `${window.location.pathname}?reference=${response.reference}&product_id=${mainProduct.id}&email=${encodeURIComponent(buyerEmail)}`;
+        window.history.pushState({}, "", newUrl);
+
+        setSuccessOrderData(orderInfo);
         setCartItems([]);
         setIsCartOpen(false);
         setCurrentView("success");
@@ -143,15 +216,12 @@ export default function App() {
 
   // Filter Products Logic
   const filteredProducts = PRODUCTS.filter((product) => {
-    // Category match
     if (selectedCategory !== "All" && product.category !== selectedCategory) {
       return false;
     }
-    // Device match
     if (selectedDevice !== "All" && product.deviceType !== selectedDevice) {
       return false;
     }
-    // Search query match
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchTitle = product.title.toLowerCase().includes(q);
@@ -168,7 +238,6 @@ export default function App() {
     if (sortBy === "price-high") return b.priceNGN - a.priceNGN;
     if (sortBy === "rating") return b.rating - a.rating;
     if (sortBy === "downloads") return b.downloads - a.downloads;
-    // Featured first (default)
     return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
   });
 
@@ -191,9 +260,9 @@ export default function App() {
         setCurrency={setCurrency}
         cartCount={cartItems.length}
         onOpenCart={() => setIsCartOpen(true)}
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
         onResetFilters={handleResetFilters}
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenLibrary={() => setIsLibraryOpen(true)}
       />
 
       {/* View Routing Conditional Render */}
@@ -201,6 +270,7 @@ export default function App() {
         <SuccessView
           orderData={successOrderData}
           onReturnToStore={handleReturnToStore}
+          onOpenEmailPreview={() => setIsEmailModalOpen(true)}
         />
       ) : (
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -222,7 +292,7 @@ export default function App() {
                 </span>
               </h1>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Elevate your trading workstation with OLED candlestick wallpapers, handcrafted FX & Web3 app icons, and custom lockscreen widgets for iOS, Android & Desktop.
+                Elevate your trading workstation with OLED candlestick wallpapers, handcrafted FX & Web3 app icons, and custom lockscreen widgets for iOS, Android & Desktop. Instant email delivery on every purchase.
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <button
@@ -236,7 +306,7 @@ export default function App() {
                 </button>
                 <div className="flex items-center gap-2 text-xs text-slate-400">
                   <ShieldCheck className="w-4 h-4 text-[#1BA657]" />
-                  <span>Paystack Inline Checkout • Instant ZIP Download</span>
+                  <span>Instant Automated Email Delivery • Paystack Verified</span>
                 </div>
               </div>
             </div>
@@ -311,9 +381,37 @@ export default function App() {
         onCheckoutCart={handleCheckoutCart}
       />
 
+      {/* Auth Modal (Sign Up / Sign In) */}
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onSuccess={() => showToast("Welcome to JTG Themes!")}
+      />
+
+      {/* User Purchased Themes Library Drawer */}
+      <UserLibraryDrawer
+        isOpen={isLibraryOpen}
+        onClose={() => setIsLibraryOpen(false)}
+      />
+
+      {/* Delivered Email Receipt Modal Simulator */}
+      <EmailPreviewModal
+        isOpen={isEmailModalOpen}
+        onClose={() => setIsEmailModalOpen(false)}
+        emailData={activeDeliveredEmail}
+      />
+
       {/* Footer */}
       <Footer onResetFilters={handleResetFilters} />
 
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <MainStoreApp />
+    </AuthProvider>
   );
 }

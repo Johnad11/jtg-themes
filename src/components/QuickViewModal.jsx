@@ -4,7 +4,6 @@ import { useAuth } from "../context/AuthContext";
 
 export default function QuickViewModal({
   product,
-  currency,
   onClose,
   onBuyNow,
   onAddToCart
@@ -15,14 +14,6 @@ export default function QuickViewModal({
   const [emailError, setEmailError] = useState("");
 
   if (!product) return null;
-
-
-  const formatPrice = (ngn, usd) => {
-    if (currency === "USD") {
-      return `$${usd.toFixed(2)}`;
-    }
-    return `₦${ngn.toLocaleString()}`;
-  };
 
   const handleCheckout = (e) => {
     e.preventDefault();
@@ -160,13 +151,16 @@ export default function QuickViewModal({
               <div className="my-4 p-4 rounded-2xl bg-gradient-to-r from-[#111633] to-[#162c99]/30 border border-[#162c99]/50 flex items-center justify-between">
                 <div>
                   <span className="text-xs text-slate-400 block">Instant Download Price</span>
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="text-2xl font-black text-white">
-                      {formatPrice(product.priceNGN, product.priceUSD)}
+                      ₦{product.priceNGN.toLocaleString()}
+                    </span>
+                    <span className="text-sm font-semibold text-slate-400">
+                      (${product.priceUSD.toFixed(2)})
                     </span>
                     {product.originalPriceNGN && (
-                      <span className="text-xs text-slate-500 line-through">
-                        {formatPrice(product.originalPriceNGN, (product.originalPriceNGN / 780))}
+                      <span className="text-xs text-slate-500 line-through ml-2">
+                        ₦{product.originalPriceNGN.toLocaleString()} (${(product.originalPriceNGN / 780).toFixed(2)})
                       </span>
                     )}
                   </div>

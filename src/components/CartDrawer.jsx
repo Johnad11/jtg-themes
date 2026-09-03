@@ -8,7 +8,6 @@ export default function CartDrawer({
   cartItems,
   onRemoveFromCart,
   onClearCart,
-  currency,
   onCheckoutCart
 }) {
   const { currentUser } = useAuth();
@@ -41,10 +40,7 @@ export default function CartDrawer({
   const finalUSD = rawSubtotalUSD * (1 - discountPercent / 100);
 
   const formatPrice = (ngn, usd) => {
-    if (currency === "USD") {
-      return `$${usd.toFixed(2)}`;
-    }
-    return `₦${ngn.toLocaleString()}`;
+    return `₦${Math.round(ngn).toLocaleString()} ($${Number(usd).toFixed(2)})`;
   };
 
   const handlePaystackCheckout = (e) => {

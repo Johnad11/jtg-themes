@@ -3,17 +3,10 @@ import { Eye, ShoppingBag, Zap, Star, Download, Layers } from "lucide-react";
 
 export default function ProductCard({
   product,
-  currency,
   onQuickView,
   onBuyNow,
   onAddToCart
 }) {
-  const formatPrice = (ngn, usd) => {
-    if (currency === "USD") {
-      return `$${usd.toFixed(2)}`;
-    }
-    return `₦${ngn.toLocaleString()}`;
-  };
 
   const mainPreview = product.previews[0]?.url || "";
 
@@ -109,15 +102,13 @@ export default function ProductCard({
         <div className="pt-2 mt-auto flex items-center justify-between gap-3 border-t border-[rgba(22,44,153,0.3)]">
           <div>
             <div className="text-xs text-slate-400">Price</div>
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
               <span className="text-xl font-extrabold text-white">
-                {formatPrice(product.priceNGN, product.priceUSD)}
+                ₦{product.priceNGN.toLocaleString()}
               </span>
-              {currency === "NGN" && (
-                <span className="text-xs text-slate-400">
-                  (~${product.priceUSD.toFixed(2)})
-                </span>
-              )}
+              <span className="text-xs font-semibold text-slate-400">
+                (${product.priceUSD.toFixed(2)})
+              </span>
             </div>
           </div>
 

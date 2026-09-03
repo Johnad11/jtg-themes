@@ -26,7 +26,6 @@ function CatalogStorefront({
   setSortBy,
   handleResetFilters,
   filteredProducts,
-  currency,
   onQuickView,
   onBuyNow,
   onAddToCart
@@ -105,7 +104,6 @@ function CatalogStorefront({
             <ProductCard
               key={product.id}
               product={product}
-              currency={currency}
               onQuickView={onQuickView}
               onBuyNow={onBuyNow}
               onAddToCart={onAddToCart}
@@ -168,9 +166,6 @@ function MainStoreApp() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedDevice, setSelectedDevice] = useState("All");
   const [sortBy, setSortBy] = useState("featured");
-
-  // Currency State
-  const [currency, setCurrency] = useState("NGN"); // 'NGN' | 'USD'
 
   // Cart & Modal State
   const [cartItems, setCartItems] = useState([]);
@@ -347,8 +342,6 @@ function MainStoreApp() {
       <Navbar
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
-        currency={currency}
-        setCurrency={setCurrency}
         cartCount={cartItems.length}
         onOpenCart={() => setIsCartOpen(true)}
         onResetFilters={handleResetFilters}
@@ -368,10 +361,8 @@ function MainStoreApp() {
               setSelectedDevice={setSelectedDevice}
               sortBy={sortBy}
               setSortBy={setSortBy}
-              searchQuery={searchQuery}
               handleResetFilters={handleResetFilters}
               filteredProducts={filteredProducts}
-              currency={currency}
               onQuickView={(p) => setQuickViewProduct(p)}
               onBuyNow={(p) => handleBuyNow(p)}
               onAddToCart={handleAddToCart}
@@ -395,7 +386,6 @@ function MainStoreApp() {
       {quickViewProduct && (
         <QuickViewModal
           product={quickViewProduct}
-          currency={currency}
           onClose={() => setQuickViewProduct(null)}
           onBuyNow={handleBuyNow}
           onAddToCart={handleAddToCart}
@@ -409,7 +399,6 @@ function MainStoreApp() {
         cartItems={cartItems}
         onRemoveFromCart={handleRemoveFromCart}
         onClearCart={() => setCartItems([])}
-        currency={currency}
         onCheckoutCart={handleCheckoutCart}
       />
 

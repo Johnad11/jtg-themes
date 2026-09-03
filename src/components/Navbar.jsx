@@ -1,12 +1,10 @@
 import React, { useState } from "react";
-import { Search, ShoppingBag, X, User, LogIn, Layers } from "lucide-react";
+import { Search, ShoppingBag, X, LogIn } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function Navbar({
   searchQuery,
   setSearchQuery,
-  currency,
-  setCurrency,
   cartCount,
   onOpenCart,
   onResetFilters,
@@ -68,30 +66,6 @@ export default function Navbar({
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-2.5 sm:gap-3">
-            
-            {/* Currency Switcher Toggle */}
-            <div className="flex items-center p-1 rounded-xl bg-[#111633] border border-[rgba(22,44,153,0.3)] text-xs font-semibold">
-              <button
-                onClick={() => setCurrency("NGN")}
-                className={`px-2.5 py-1.5 rounded-lg transition-all ${
-                  currency === "NGN"
-                    ? "bg-[#1BA657] text-white shadow-[0_0_10px_rgba(27,166,87,0.4)]"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                ₦ NGN
-              </button>
-              <button
-                onClick={() => setCurrency("USD")}
-                className={`px-2.5 py-1.5 rounded-lg transition-all ${
-                  currency === "USD"
-                    ? "bg-[#1BA657] text-white shadow-[0_0_10px_rgba(27,166,87,0.4)]"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                $ USD
-              </button>
-            </div>
 
             {/* User Auth / Library Button */}
             {currentUser ? (

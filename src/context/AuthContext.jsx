@@ -23,8 +23,17 @@ const AuthContext = createContext();
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(() => {
     try {
+      const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const urlUsername = params ? (params.get("username") || params.get("user")) : null;
       const saved = localStorage.getItem("jtg_user_session");
-      return saved ? JSON.parse(saved) : null;
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (urlUsername) {
+        const clean = urlUsername.trim();
+        const updated = { ...(parsed || {}), username: clean, name: clean };
+        localStorage.setItem("jtg_user_session", JSON.stringify(updated));
+        return updated;
+      }
+      return parsed;
     } catch {
       return null;
     }
@@ -37,7 +46,7 @@ export function AuthProvider({ children }) {
   const fetchUserData = useCallback(async (firebaseUser) => {
     if (!firebaseUser) {
       setUserLibrary([]);
-      return;
+      return null;
     }
 
     const email = firebaseUser.email || "";
@@ -49,12 +58,26 @@ export function AuthProvider({ children }) {
       localLibrary = [];
     }
 
+    let resolvedUsername = "";
+    try {
+      resolvedUsername = localStorage.getItem(`jtg_username_${firebaseUser.uid}`) || "";
+    } catch {}
+
     try {
       const userDocRef = doc(db, "users", firebaseUser.uid);
       const userDocSnap = await getDoc(userDocRef);
 
       if (userDocSnap.exists()) {
         const firestoreData = userDocSnap.data();
+        
+        // Extract real claimed username from Master JTG Firestore
+        if (firestoreData.username) {
+          resolvedUsername = firestoreData.username;
+          try {
+            localStorage.setItem(`jtg_username_${firebaseUser.uid}`, firestoreData.username);
+          } catch {}
+        }
+
         const firestorePurchases = firestoreData.themes?.purchasedThemes || firestoreData.library || [];
         
         // Merge Firestore purchases with local cache without duplicates
@@ -66,32 +89,89 @@ export function AuthProvider({ children }) {
         });
 
         setUserLibrary(combined);
-        localStorage.setItem(`jtg_library_${email.toLowerCase()}`, JSON.stringify(combined));
-        return;
+        try {
+          localStorage.setItem(`jtg_library_${email.toLowerCase()}`, JSON.stringify(combined));
+        } catch {}
+
+        const finalUsername =
+          resolvedUsername ||
+          firestoreData.username ||
+          firestoreData.displayName ||
+          firebaseUser.displayName ||
+          firebaseUser.email?.split("@")[0] ||
+          "Trader";
+
+        const updatedUser = {
+          uid: firebaseUser.uid,
+          username: finalUsername,
+          name: finalUsername,
+          displayName: firestoreData.displayName || finalUsername,
+          email: firebaseUser.email?.toLowerCase() || "",
+          photoURL: firestoreData.photoURL || firebaseUser.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${firebaseUser.email}`
+        };
+
+        setCurrentUser(updatedUser);
+        try {
+          localStorage.setItem("jtg_user_session", JSON.stringify(updatedUser));
+        } catch {}
+
+        return updatedUser;
       }
     } catch (err) {
-      console.warn("Firestore library lookup notice (using local cache):", err);
+      console.warn("Firestore user lookup notice (using local cache):", err);
     }
 
+    const fallbackUsername =
+      resolvedUsername ||
+      firebaseUser.displayName ||
+      firebaseUser.email?.split("@")[0] ||
+      "Trader";
+
+    const fallbackUser = {
+      uid: firebaseUser.uid,
+      username: fallbackUsername,
+      name: fallbackUsername,
+      displayName: firebaseUser.displayName || fallbackUsername,
+      email: firebaseUser.email?.toLowerCase() || "",
+      photoURL: firebaseUser.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${firebaseUser.email}`
+    };
+
+    setCurrentUser(fallbackUser);
+    try {
+      localStorage.setItem("jtg_user_session", JSON.stringify(fallbackUser));
+    } catch {}
+
     setUserLibrary(localLibrary);
+    return fallbackUser;
   }, []);
 
   // Listen to Firebase auth changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        let cachedUsername = "";
+        try {
+          cachedUsername = localStorage.getItem(`jtg_username_${firebaseUser.uid}`) || "";
+        } catch {}
+
+        const initialUsername = cachedUsername || firebaseUser.displayName || firebaseUser.email?.split("@")[0] || "Trader";
+
         const userObj = {
           uid: firebaseUser.uid,
-          name: firebaseUser.displayName || firebaseUser.email?.split("@")[0] || "Trader",
+          username: initialUsername,
+          name: initialUsername,
           email: firebaseUser.email?.toLowerCase() || "",
           photoURL: firebaseUser.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${firebaseUser.email}`,
           isAnonymous: firebaseUser.isAnonymous
         };
         setCurrentUser(userObj);
-        localStorage.setItem("jtg_user_session", JSON.stringify(userObj));
+        try {
+          localStorage.setItem("jtg_user_session", JSON.stringify(userObj));
+        } catch {}
+
         await fetchUserData(firebaseUser);
       } else {
-        // Check if there is a demo user in session
+        // Check if there is a demo or cached user in session
         const saved = localStorage.getItem("jtg_user_session");
         if (saved) {
           try {
@@ -121,82 +201,118 @@ export function AuthProvider({ children }) {
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
 
+    // Check existing Firestore record for claimed username
+    let resolvedUsername = user.displayName || user.email?.split("@")[0] || "Trader";
+    try {
+      const userRef = doc(db, "users", user.uid);
+      const userDocSnap = await getDoc(userRef);
+      if (userDocSnap.exists() && userDocSnap.data().username) {
+        resolvedUsername = userDocSnap.data().username;
+        try {
+          localStorage.setItem(`jtg_username_${user.uid}`, resolvedUsername);
+        } catch {}
+      } else {
+        await setDoc(
+          userRef,
+          {
+            uid: user.uid,
+            username: resolvedUsername,
+            email: user.email?.toLowerCase() || "",
+            displayName: user.displayName || resolvedUsername,
+            lastLoginAt: serverTimestamp(),
+            themes: { lastVisitedAt: serverTimestamp() }
+          },
+          { merge: true }
+        );
+      }
+    } catch (err) {
+      console.warn("Firestore user lookup notice:", err);
+    }
+
     const userObj = {
       uid: user.uid,
-      name: user.displayName || user.email?.split("@")[0] || "Trader",
+      username: resolvedUsername,
+      name: resolvedUsername,
       email: user.email?.toLowerCase() || "",
       photoURL: user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.email}`
     };
 
-    // Sync user record to Master JTG Firestore
-    try {
-      const userRef = doc(db, "users", user.uid);
-      await setDoc(
-        userRef,
-        {
-          uid: user.uid,
-          email: userObj.email,
-          displayName: userObj.name,
-          lastLoginAt: serverTimestamp(),
-          themes: { lastVisitedAt: serverTimestamp() }
-        },
-        { merge: true }
-      );
-    } catch (err) {
-      console.warn("Firestore user sync notice:", err);
-    }
-
     setCurrentUser(userObj);
-    localStorage.setItem("jtg_user_session", JSON.stringify(userObj));
+    try {
+      localStorage.setItem("jtg_user_session", JSON.stringify(userObj));
+    } catch {}
+    await fetchUserData(user);
     return { success: true, user: userObj };
   };
 
   // Email & Password Login
   const login = async (email, password) => {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    const user = userCredential.user;
+    let resolvedUsername = user.displayName || email.split("@")[0] || "Trader";
+
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-      const userObj = {
-        uid: user.uid,
-        name: user.displayName || email.split("@")[0],
-        email: user.email?.toLowerCase(),
-        photoURL: user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.email}`
-      };
-      setCurrentUser(userObj);
-      localStorage.setItem("jtg_user_session", JSON.stringify(userObj));
-      return { success: true, user: userObj };
+      const userRef = doc(db, "users", user.uid);
+      const userDocSnap = await getDoc(userRef);
+      if (userDocSnap.exists() && userDocSnap.data().username) {
+        resolvedUsername = userDocSnap.data().username;
+        try {
+          localStorage.setItem(`jtg_username_${user.uid}`, resolvedUsername);
+        } catch {}
+      }
     } catch (err) {
-      // If user not in Firebase yet, fall back to local test session for smooth UX
-      console.warn("Firebase Auth sign-in failed, checking demo/local fallback:", err.message);
-      throw err;
+      console.warn("Firestore profile lookup notice:", err);
     }
+
+    const userObj = {
+      uid: user.uid,
+      username: resolvedUsername,
+      name: resolvedUsername,
+      email: user.email?.toLowerCase(),
+      photoURL: user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.email}`
+    };
+
+    setCurrentUser(userObj);
+    try {
+      localStorage.setItem("jtg_user_session", JSON.stringify(userObj));
+    } catch {}
+    await fetchUserData(user);
+    return { success: true, user: userObj };
   };
 
   // Email & Password Sign Up
   const signup = async (name, email, password) => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
+    const cleanUsername = name.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_") || email.split("@")[0];
 
     try {
-      await updateProfile(user, { displayName: name });
+      await updateProfile(user, { displayName: cleanUsername });
     } catch (e) {
       console.warn("Could not update profile displayName:", e);
     }
 
     const userObj = {
       uid: user.uid,
-      name,
+      username: cleanUsername,
+      name: cleanUsername,
+      displayName: name,
       email: user.email?.toLowerCase(),
       photoURL: `https://api.dicebear.com/7.x/bottts/svg?seed=${user.email}`
     };
+
+    try {
+      localStorage.setItem(`jtg_username_${user.uid}`, cleanUsername);
+    } catch {}
 
     // Create user in Master JTG Firestore
     try {
       const userDocRef = doc(db, "users", user.uid);
       await setDoc(userDocRef, {
         uid: user.uid,
-        email: userObj.email,
+        username: cleanUsername,
         displayName: name,
+        email: userObj.email,
         createdAt: serverTimestamp(),
         journal: {},
         education: {},
@@ -208,7 +324,9 @@ export function AuthProvider({ children }) {
     }
 
     setCurrentUser(userObj);
-    localStorage.setItem("jtg_user_session", JSON.stringify(userObj));
+    try {
+      localStorage.setItem("jtg_user_session", JSON.stringify(userObj));
+    } catch {}
     return { success: true, user: userObj };
   };
 
@@ -233,12 +351,17 @@ export function AuthProvider({ children }) {
   const loginAsDemo = () => {
     const demoUser = {
       uid: "demo-alex-turner",
-      name: "Alex Turner (Pro FX)",
+      username: "alex_turner",
+      name: "alex_turner",
+      displayName: "Alex Turner (Pro FX)",
       email: "alex.turner@jtgthemes.com",
       avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=alex.turner@jtgthemes.com",
       isDemo: true
     };
-    localStorage.setItem("jtg_user_session", JSON.stringify(demoUser));
+    try {
+      localStorage.setItem("jtg_user_session", JSON.stringify(demoUser));
+      localStorage.setItem("jtg_username_demo-alex-turner", "alex_turner");
+    } catch {}
     setCurrentUser(demoUser);
     const libSaved = localStorage.getItem(`jtg_library_${demoUser.email}`);
     setUserLibrary(libSaved ? JSON.parse(libSaved) : []);
@@ -258,7 +381,6 @@ export function AuthProvider({ children }) {
       email: targetEmail
     };
 
-    // Update local state and localStorage
     let currentItems = [];
     try {
       const saved = localStorage.getItem(storageKey);
@@ -269,7 +391,9 @@ export function AuthProvider({ children }) {
     let updated = currentItems;
     if (!alreadyExists) {
       updated = [newPurchaseItem, ...currentItems];
-      localStorage.setItem(storageKey, JSON.stringify(updated));
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(updated));
+      } catch {}
       setUserLibrary(updated);
     }
 
@@ -280,6 +404,7 @@ export function AuthProvider({ children }) {
       await setDoc(orderDocRef, {
         reference: orderData.reference,
         userUid: currentUser?.uid || "guest",
+        username: currentUser?.username || "guest",
         email: targetEmail,
         productId: orderData.product.id,
         productTitle: orderData.product.title,

@@ -79,7 +79,7 @@ export default function Navbar({
                   alt={currentUser.name || "User"}
                   className="w-6 h-6 rounded-full border border-[#1BA657] object-cover"
                 />
-                <span className="hidden lg:inline text-slate-200 max-w-[90px] truncate">{currentUser.name}</span>
+                <span className="hidden lg:inline text-slate-200 max-w-[100px] truncate font-mono">@{currentUser.username || currentUser.name}</span>
                 <span className="flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold text-white bg-[#1BA657] rounded-full">
                   {userLibrary.length}
                 </span>

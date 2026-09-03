@@ -11,14 +11,14 @@ export default function CartDrawer({
   currency,
   onCheckoutCart
 }) {
-  if (!isOpen) return null;
-
   const { currentUser } = useAuth();
   const [discountCode, setDiscountCode] = useState("");
   const [discountPercent, setDiscountPercent] = useState(0);
   const [promoMessage, setPromoMessage] = useState("");
   const [email, setEmail] = useState(currentUser?.email || "");
   const [emailError, setEmailError] = useState("");
+
+  if (!isOpen) return null;
 
 
   const applyPromo = (e) => {

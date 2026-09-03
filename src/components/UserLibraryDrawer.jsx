@@ -3,9 +3,9 @@ import { X, Download, HardDrive, Layers, LogOut, FileArchive, CheckCircle2, Shie
 import { useAuth } from "../context/AuthContext";
 
 export default function UserLibraryDrawer({ isOpen, onClose }) {
-  if (!isOpen) return null;
-
   const { currentUser, userLibrary, logout } = useAuth();
+
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/70 backdrop-blur-sm animate-fadeIn">
@@ -18,9 +18,9 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
           <div className="p-6 border-b border-[rgba(22,44,153,0.3)] bg-[#111633]/60 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <img
-                src={currentUser?.avatar || "/logo.png"}
+                src={currentUser?.photoURL || currentUser?.avatar || "/logo.png"}
                 alt="Avatar"
-                className="w-10 h-10 rounded-full border border-[#1BA657] p-0.5 bg-[#0a0e29]"
+                className="w-10 h-10 rounded-full border border-[#1BA657] p-0.5 bg-[#0a0e29] object-cover"
               />
               <div>
                 <h2 className="text-sm font-extrabold text-white">{currentUser?.name || "Trader Account"}</h2>

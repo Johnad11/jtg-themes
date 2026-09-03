@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { X, Mail, CheckCircle2, Copy, Check, Download, ExternalLink } from "lucide-react";
+import { X, Mail, Copy, Check, Download } from "lucide-react";
 
 export default function EmailPreviewModal({ isOpen, onClose, emailData }) {
-  if (!isOpen || !emailData) return null;
-
   const [copied, setCopied] = useState(false);
+
+  if (!isOpen || !emailData) return null;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(emailData.product?.downloadUrl || "https://jtgthemes.com");

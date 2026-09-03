@@ -86,6 +86,30 @@ export const sendThemeDeliveryEmail = ({ orderData, product, email, reference })
     })
   );
 
+  // Trigger live outbound email dispatch via Resend API endpoint
+  try {
+    fetch("/api/send-email", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        to: recipientEmail,
+        subject: emailPayload.subject,
+        html: emailPayload.messageBodyHtml
+      })
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Resend email response:", data);
+      })
+      .catch((netErr) => {
+        console.warn("Outbound email request skipped or offline:", netErr);
+      });
+  } catch (e) {
+    console.warn("Could not dispatch outbound email:", e);
+  }
+
   return emailPayload;
 };
 

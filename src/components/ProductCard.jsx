@@ -1,5 +1,5 @@
 import React from "react";
-import { Eye, ShoppingBag, Zap, Star, ShieldCheck, Download, Layers } from "lucide-react";
+import { Eye, ShoppingBag, Zap, Star, Download, Layers } from "lucide-react";
 
 export default function ProductCard({
   product,

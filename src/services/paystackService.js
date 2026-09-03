@@ -23,7 +23,10 @@ export const triggerPaystackCheckout = async ({
   email,
   amountNGN,
   product,
-  publicKey = "pk_test_eb71bf386a34c56898d9ad74e50d03221975e5b3", // Standard Paystack test public key format
+  publicKey =
+    import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ||
+    import.meta.env.PAYSTACK_PUBLIC_KEY ||
+    "pk_test_79b8c13a103619cfaeb2acdeaf3cc474cdd849f8",
   onSuccess,
   onClose,
   onError

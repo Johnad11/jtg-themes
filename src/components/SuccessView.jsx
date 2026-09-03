@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle2, Download, ChevronDown, ChevronUp, ArrowLeft, Smartphone, Monitor, Layers, FileArchive, Copy, Check, Mail, ExternalLink } from "lucide-react";
+import { Download, ArrowLeft, Smartphone, Monitor, Layers, FileArchive, Copy, Check, Mail, ExternalLink } from "lucide-react";
 
 export default function SuccessView({
   orderData,

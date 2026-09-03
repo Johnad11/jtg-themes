@@ -200,10 +200,10 @@ function MainStoreApp() {
     navigate("/");
   };
 
-  // Direct Paystack Buy Handler
+  // Direct Buy Handler
   const handleBuyNow = (product, customEmail) => {
     const buyerEmail = customEmail || currentUser?.email || "trader@jtgthemes.com";
-    showToast(`Initializing Paystack Checkout for ${product.title}...`);
+    showToast(`Initializing Checkout for ${product.title}...`);
 
     triggerPaystackCheckout({
       email: buyerEmail,
@@ -234,7 +234,7 @@ function MainStoreApp() {
         navigate(`/success?reference=${response.reference}&product_id=${product.id}&email=${encodeURIComponent(orderInfo.email)}`);
       },
       onClose: () => {
-        showToast("Paystack payment cancelled.");
+        showToast("Checkout window closed.");
       }
     });
   };
@@ -244,7 +244,7 @@ function MainStoreApp() {
     const mainProduct = items[0] || PRODUCTS[0];
     const buyerEmail = email || currentUser?.email || "trader@jtgthemes.com";
 
-    showToast("Initializing Paystack Checkout for Cart items...");
+    showToast("Initializing Checkout for Cart items...");
     triggerPaystackCheckout({
       email: buyerEmail,
       amountNGN,
@@ -289,7 +289,7 @@ function MainStoreApp() {
         navigate(`/success?reference=${response.reference}&product_id=${mainProduct.id}&email=${encodeURIComponent(buyerEmail)}`);
       },
       onClose: () => {
-        showToast("Paystack payment window closed.");
+        showToast("Checkout window closed.");
       }
     });
   };

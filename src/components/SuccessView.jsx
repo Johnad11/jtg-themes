@@ -81,7 +81,7 @@ export default function SuccessView({
 
         <div>
           <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-[#1BA657]/20 border border-[#1BA657]/50 text-[#1BA657]">
-            Paystack Verification Confirmed
+            Payment Confirmed & Verified
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-white mt-3">
             Payment & Delivery Successful!

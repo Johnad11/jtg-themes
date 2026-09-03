@@ -20,7 +20,7 @@ export default function Footer({ onResetFilters }) {
             </p>
             <div className="flex items-center gap-2 text-xs text-slate-300 font-semibold pt-1">
               <ShieldCheck className="w-4 h-4 text-[#1BA657]" />
-              <span>Instant Automated Delivery • Paystack Verified</span>
+              <span>Instant Automated Delivery</span>
             </div>
           </div>
 

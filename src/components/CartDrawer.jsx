@@ -187,15 +187,15 @@ export default function CartDrawer({
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-xl glass-button-primary font-bold text-sm flex items-center justify-center gap-2 shadow-lg"
+                className="w-full py-3.5 rounded-xl glass-button-primary font-bold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
               >
                 <Zap className="w-4 h-4 fill-white" />
-                Checkout via Paystack Inline
+                Checkout Now
               </button>
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1BA657]" />
-                <span>Verified Paystack Payment Handshake</span>
+                <span>Instant Digital Delivery • 256-Bit SSL Encrypted</span>
               </div>
             </form>
           )}

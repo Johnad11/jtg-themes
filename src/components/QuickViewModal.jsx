@@ -169,9 +169,6 @@ export default function QuickViewModal({
                     )}
                   </div>
                 </div>
-                <span className="px-3 py-1.5 rounded-xl bg-[#1BA657]/20 border border-[#1BA657]/40 text-[#1BA657] font-bold text-xs">
-                  Paystack Verified
-                </span>
               </div>
 
               {/* Included Items Checklist */}
@@ -225,7 +222,7 @@ export default function QuickViewModal({
                   className="flex-[2] py-3 rounded-xl glass-button-primary font-bold text-sm flex items-center justify-center gap-2"
                 >
                   <Zap className="w-4 h-4 fill-white" />
-                  Buy Now via Paystack
+                  Buy Now
                 </button>
               </div>
 

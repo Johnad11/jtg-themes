@@ -298,7 +298,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 pt-1">
               <ShieldCheck className="w-3.5 h-3.5 text-[#1BA657]" />
-              <span>Synced with Master JTG Firebase & Paystack</span>
+              <span>Synced with Master JTG Ecosystem</span>
             </div>
           </div>
 

@@ -17,6 +17,7 @@ import {
   arrayUnion
 } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import { PRODUCTS } from "../data/themesData";
 
 const AuthContext = createContext();
 
@@ -78,7 +79,12 @@ export function AuthProvider({ children }) {
           } catch {}
         }
 
-        const firestorePurchases = firestoreData.themes?.purchasedThemes || firestoreData.library || [];
+        const rawFirestorePurchases = firestoreData.themes?.purchasedThemes || firestoreData.library || [];
+        const firestorePurchases = rawFirestorePurchases.map((item) => {
+          if (item.product) return item;
+          const matched = PRODUCTS.find((p) => p.id === item.id);
+          return matched ? { ...item, product: matched } : item;
+        });
         
         // Merge Firestore purchases with local cache without duplicates
         const combined = [...firestorePurchases];
@@ -405,12 +411,14 @@ export function AuthProvider({ children }) {
         reference: orderData.reference,
         userUid: currentUser?.uid || "guest",
         username: currentUser?.username || "guest",
-        email: targetEmail,
+        email: targetEmail.toLowerCase(),
         productId: orderData.product.id,
+        productIds: arrayUnion(orderData.product.id),
         productTitle: orderData.product.title,
         amountNGN: orderData.product.priceNGN,
         amountUSD: orderData.product.priceUSD,
         deviceType: orderData.product.deviceType,
+        licenseAcceptedAt: orderData.licenseAcceptedAt || new Date().toISOString(),
         status: "success",
         paymentGateway: "paystack",
         createdAt: serverTimestamp()
@@ -428,7 +436,7 @@ export function AuthProvider({ children }) {
                 title: orderData.product.title,
                 reference: orderData.reference,
                 purchasedAt: new Date().toISOString(),
-                downloadUrl: orderData.product.downloadFile || "#"
+                downloadUrl: orderData.product.downloadUrl || "#"
               })
             }
           },

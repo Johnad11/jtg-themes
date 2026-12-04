@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Download, ArrowLeft, Smartphone, Monitor, Layers, FileArchive, Copy, Check, Mail, ExternalLink } from "lucide-react";
+import { Download, ArrowLeft, Smartphone, Monitor, Layers, FileArchive, Copy, Check, Mail, ExternalLink, Loader2, AlertTriangle, ShieldCheck } from "lucide-react";
+import { getSecureDownloadUrl, MAX_DOWNLOADS } from "../services/downloadService";
 
 export default function SuccessView({
   orderData,
@@ -8,12 +9,14 @@ export default function SuccessView({
 }) {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("ios");
-  const [downloadProgress, setDownloadProgress] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadComplete, setDownloadComplete] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
+  const [downloadStats, setDownloadStats] = useState(null);
 
   const reference = orderData?.reference || "TRX-JTG-884920-9921";
   const product = orderData?.product || {
+    id: "jtg-fx-bull-suite",
     title: "Bull Market FX Trader Suite",
     itemCount: "24 Wallpapers + 64 Custom Icons + 8 Lockscreen Widgets",
     downloadSize: "142 MB (ZIP Bundle)",
@@ -28,20 +31,26 @@ export default function SuccessView({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleSimulateDownload = () => {
+  const handleSecureDownload = async () => {
     setIsDownloading(true);
-    setDownloadProgress(10);
-    const interval = setInterval(() => {
-      setDownloadProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setIsDownloading(false);
-          setDownloadComplete(true);
-          return 100;
-        }
-        return prev + 25;
+    setDownloadError("");
+    try {
+      const result = await getSecureDownloadUrl({
+        reference,
+        productId: product.id,
+        userEmail: customerEmail
       });
-    }, 300);
+      setDownloadStats({
+        used: result.downloadsUsed,
+        remaining: result.downloadsRemaining
+      });
+      setDownloadComplete(true);
+      window.open(result.url, "_blank");
+    } catch (err) {
+      setDownloadError(err.message || "Could not generate secure download link. Please try again.");
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -141,32 +150,51 @@ export default function SuccessView({
         {/* Download Trigger Button */}
         <div className="max-w-md mx-auto space-y-3 pt-2">
           <button
-            onClick={handleSimulateDownload}
-            disabled={isDownloading}
-            className="w-full py-4 rounded-2xl glass-button-primary font-black text-base flex items-center justify-center gap-3 shadow-[0_0_30px_rgba(27,166,87,0.5)] transition hover:scale-[1.02]"
+            onClick={handleSecureDownload}
+            disabled={isDownloading || (downloadStats && downloadStats.remaining <= 0)}
+            className={`w-full py-4 rounded-2xl font-black text-base flex items-center justify-center gap-3 transition ${
+              downloadStats && downloadStats.remaining <= 0
+                ? "bg-slate-800 text-slate-500 cursor-not-allowed"
+                : "glass-button-primary shadow-[0_0_30px_rgba(27,166,87,0.5)] hover:scale-[1.02]"
+            }`}
           >
-            <Download className="w-6 h-6 animate-bounce" />
-            {isDownloading ? `Downloading Bundle (${downloadProgress}%)...` : downloadComplete ? "Re-Download ZIP Bundle" : "Download ZIP Bundle (Instant)"}
+            {isDownloading ? (
+              <>
+                <Loader2 className="w-6 h-6 animate-spin" />
+                Generating Secure Link...
+              </>
+            ) : downloadStats && downloadStats.remaining <= 0 ? (
+              <>
+                <ShieldCheck className="w-6 h-6" />
+                Download Limit Reached ({MAX_DOWNLOADS}/{MAX_DOWNLOADS})
+              </>
+            ) : (
+              <>
+                <Download className="w-6 h-6 animate-bounce" />
+                {downloadComplete ? "Re-Download ZIP Bundle" : "Download ZIP Bundle (Instant)"}
+              </>
+            )}
           </button>
 
-          {isDownloading && (
-            <div className="w-full bg-[#111633] h-2 rounded-full overflow-hidden border border-slate-700">
-              <div
-                className="bg-[#1BA657] h-full transition-all duration-300"
-                style={{ width: `${downloadProgress}%` }}
-              />
+          {downloadError && (
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-left text-xs text-rose-300">
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <span>{downloadError}</span>
             </div>
           )}
 
-          {downloadComplete && (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 font-medium">
-              ✓ Archive package requested! Check your device Downloads folder. A copy has also been sent to {customerEmail}.
+          {downloadComplete && downloadStats && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 font-medium space-y-1">
+              <div>✓ Signed 48-hour download started! Check your device Downloads folder.</div>
+              <div className="text-[11px] text-slate-300 font-mono">
+                Downloads used: {downloadStats.used}/{MAX_DOWNLOADS} ({downloadStats.remaining} remaining)
+              </div>
             </div>
           )}
 
           <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
             <FileArchive className="w-4 h-4 text-[#FFB800]" />
-            <span>Includes: {product.downloadSize} • All Assets & Guides</span>
+            <span>Includes: {product.downloadSize} • Max {MAX_DOWNLOADS} Secure Downloads</span>
           </div>
         </div>
 

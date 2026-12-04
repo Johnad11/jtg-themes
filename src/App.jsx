@@ -10,6 +10,7 @@ import Footer from "./components/Footer";
 import AuthModal from "./components/AuthModal";
 import UserLibraryDrawer from "./components/UserLibraryDrawer";
 import EmailPreviewModal from "./components/EmailPreviewModal";
+import LicenseGateModal from "./components/LicenseGateModal";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PRODUCTS } from "./data/themesData";
 import { triggerPaystackCheckout } from "./services/paystackService";
@@ -128,6 +129,13 @@ function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail }) {
   }), [reference, matchedProduct, email]);
 
   useEffect(() => {
+    // Prevent duplicate dispatch if checkout already recorded this reference
+    const dispatchKey = `jtg_dispatched_${reference}`;
+    try {
+      if (sessionStorage.getItem(dispatchKey)) return;
+      sessionStorage.setItem(dispatchKey, "1");
+    } catch {}
+
     // Record to user's library and dispatch email delivery receipt
     const emailResult = sendThemeDeliveryEmail({
       orderData,
@@ -165,11 +173,12 @@ function MainStoreApp() {
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
 
-  // Modals State: Auth, Library, Email Preview
+  // Modals State: Auth, Library, Email Preview, License Gate
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [activeDeliveredEmail, setActiveDeliveredEmail] = useState(null);
+  const [pendingCheckout, setPendingCheckout] = useState(null);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -200,8 +209,8 @@ function MainStoreApp() {
     navigate("/");
   };
 
-  // Direct Buy Handler
-  const handleBuyNow = (product, customEmail) => {
+  // Execute Single Product Paystack Checkout (after License Gate acceptance)
+  const executeBuyNow = (product, customEmail, licenseAcceptedAt) => {
     const buyerEmail = customEmail || currentUser?.email || "trader@jtgthemes.com";
     showToast(`Initializing Checkout for ${product.title}...`);
 
@@ -209,14 +218,19 @@ function MainStoreApp() {
       email: buyerEmail,
       amountNGN: product.priceNGN,
       product,
-      onSuccess: (response) => {
+      onSuccess: async (response) => {
         showToast("Payment verified! Digital theme dispatched to email...");
 
         const orderInfo = {
           reference: response.reference,
           product,
-          email: response.email || buyerEmail
+          email: response.email || buyerEmail,
+          licenseAcceptedAt
         };
+
+        try {
+          sessionStorage.setItem(`jtg_dispatched_${orderInfo.reference}`, "1");
+        } catch {}
 
         // Automated Email Delivery
         const deliveredMail = sendThemeDeliveryEmail({
@@ -228,7 +242,7 @@ function MainStoreApp() {
         setActiveDeliveredEmail(deliveredMail);
 
         // Save to user's permanent library & Firestore backend
-        addPurchasedProduct(orderInfo);
+        await addPurchasedProduct(orderInfo);
 
         setQuickViewProduct(null);
         navigate(`/success?reference=${response.reference}&product_id=${product.id}&email=${encodeURIComponent(orderInfo.email)}`);
@@ -239,8 +253,18 @@ function MainStoreApp() {
     });
   };
 
-  // Cart Paystack Checkout Handler
-  const handleCheckoutCart = ({ email, amountNGN, items }) => {
+  // Direct Buy Handler — opens License Agreement Gate first
+  const handleBuyNow = (product, customEmail) => {
+    setPendingCheckout({
+      type: "single",
+      product,
+      customEmail,
+      displayProduct: product
+    });
+  };
+
+  // Execute Cart Paystack Checkout (after License Gate acceptance)
+  const executeCheckoutCart = ({ email, amountNGN, items, licenseAcceptedAt }) => {
     const mainProduct = items[0] || PRODUCTS[0];
     const buyerEmail = email || currentUser?.email || "trader@jtgthemes.com";
 
@@ -252,29 +276,35 @@ function MainStoreApp() {
         ...mainProduct,
         title: items.length > 1 ? `${mainProduct.title} + ${items.length - 1} more` : mainProduct.title
       },
-      onSuccess: (response) => {
+      onSuccess: async (response) => {
         showToast("Payment verified! Digital themes dispatched to email...");
 
         const orderInfo = {
           reference: response.reference,
           product: mainProduct,
-          email: buyerEmail
+          email: buyerEmail,
+          licenseAcceptedAt
         };
 
-        // Automated Email Delivery for all items in cart
-        items.forEach((item) => {
+        try {
+          sessionStorage.setItem(`jtg_dispatched_${orderInfo.reference}`, "1");
+        } catch {}
+
+        // Automated Email Delivery & Firestore record for all items in cart
+        for (const item of items) {
           sendThemeDeliveryEmail({
             orderData: orderInfo,
             product: item,
             email: buyerEmail,
             reference: orderInfo.reference
           });
-          addPurchasedProduct({
+          await addPurchasedProduct({
             reference: orderInfo.reference,
             product: item,
-            email: buyerEmail
+            email: buyerEmail,
+            licenseAcceptedAt
           });
-        });
+        }
 
         const deliveredMail = sendThemeDeliveryEmail({
           orderData: orderInfo,
@@ -292,6 +322,42 @@ function MainStoreApp() {
         showToast("Checkout window closed.");
       }
     });
+  };
+
+  // Cart Checkout Handler — opens License Agreement Gate first
+  const handleCheckoutCart = ({ email, amountNGN, items }) => {
+    const mainProduct = items[0] || PRODUCTS[0];
+    const totalUSD = items.reduce((sum, item) => sum + (item.priceUSD || 0), 0);
+    setPendingCheckout({
+      type: "cart",
+      email,
+      amountNGN,
+      items,
+      displayProduct: {
+        ...mainProduct,
+        title: items.length > 1 ? `${mainProduct.title} + ${items.length - 1} more` : mainProduct.title,
+        priceNGN: amountNGN,
+        priceUSD: totalUSD
+      }
+    });
+  };
+
+  const handleAcceptLicense = () => {
+    if (!pendingCheckout) return;
+    const checkout = pendingCheckout;
+    const licenseAcceptedAt = new Date().toISOString();
+    setPendingCheckout(null);
+
+    if (checkout.type === "single") {
+      executeBuyNow(checkout.product, checkout.customEmail, licenseAcceptedAt);
+    } else if (checkout.type === "cart") {
+      executeCheckoutCart({
+        email: checkout.email,
+        amountNGN: checkout.amountNGN,
+        items: checkout.items,
+        licenseAcceptedAt
+      });
+    }
   };
 
   // Filter Products Logic
@@ -424,6 +490,14 @@ function MainStoreApp() {
         isOpen={isEmailModalOpen}
         onClose={() => setIsEmailModalOpen(false)}
         emailData={activeDeliveredEmail}
+      />
+
+      {/* Personal Use License Agreement Gate */}
+      <LicenseGateModal
+        isOpen={Boolean(pendingCheckout)}
+        onClose={() => setPendingCheckout(null)}
+        onAccept={handleAcceptLicense}
+        product={pendingCheckout?.displayProduct}
       />
 
       {/* Footer */}

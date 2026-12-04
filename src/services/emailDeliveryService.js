@@ -46,10 +46,12 @@ export const sendThemeDeliveryEmail = ({ orderData, product, email, reference })
         </div>
 
         <div style="text-align: center; margin-bottom: 28px;">
-          <a href="${downloadUrl}" style="background: linear-gradient(135deg, #1BA657 0%, #108542 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; display: inline-block; box-shadow: 0 4px 20px rgba(27, 166, 87, 0.4);">
-            Download ZIP Bundle (Instant)
+          <a href="${downloadUrl}" style="background: linear-gradient(135deg, #1BA657 0%, #108542 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; display: inline-block; box-shadow: 0 4px 20px rgba(27,166,87,0.4);">
+            Open Your JTG Library / Download
           </a>
-          <p style="color: #64748b; font-size: 11px; margin-top: 10px;">This secure download link does not expire.</p>
+          <p style="color: #64748b; font-size: 11px; margin-top: 10px;">
+            Protected under JTG Personal Use License • Up to 5 secure downloads (48-hr signed links) via your JTG account Library.
+          </p>
         </div>
 
         <div style="border-top: 1px solid rgba(22, 44, 153, 0.3); padding-top: 20px; font-size: 12px; color: #94a3b8;">

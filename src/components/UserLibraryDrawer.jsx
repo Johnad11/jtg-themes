@@ -1,11 +1,58 @@
-import React from "react";
-import { X, Download, HardDrive, Layers, LogOut, FileArchive, CheckCircle2, Shield } from "lucide-react";
+import React, { useState } from "react";
+import {
+  X, Download, Layers, LogOut, FileArchive,
+  Shield, AlertTriangle, Loader2, CheckCircle2
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { getSecureDownloadUrl, MAX_DOWNLOADS } from "../services/downloadService";
 
 export default function UserLibraryDrawer({ isOpen, onClose }) {
   const { currentUser, userLibrary, logout } = useAuth();
+  const [downloadingId, setDownloadingId]   = useState(null);
+  const [downloadErrors, setDownloadErrors] = useState({});
+  const [downloadStats, setDownloadStats]   = useState({});
 
   if (!isOpen) return null;
+
+  const handleDownload = async (item) => {
+    const productId = item.product?.id || item.id;
+    const reference = item.reference;
+
+    // Fallback for demo/legacy items without a real reference
+    if (!reference || reference === "#") {
+      window.open(item.product?.downloadUrl || "#", "_blank");
+      return;
+    }
+
+    setDownloadingId(productId);
+    setDownloadErrors((prev) => ({ ...prev, [productId]: null }));
+
+    try {
+      const result = await getSecureDownloadUrl({
+        reference,
+        productId,
+        userEmail: currentUser?.email,
+      });
+
+      setDownloadStats((prev) => ({
+        ...prev,
+        [productId]: {
+          used: result.downloadsUsed,
+          remaining: result.downloadsRemaining,
+        },
+      }));
+
+      // Open the signed URL in a new tab → triggers browser download
+      window.open(result.url, "_blank");
+    } catch (err) {
+      setDownloadErrors((prev) => ({
+        ...prev,
+        [productId]: err.message || "Download failed. Please try again.",
+      }));
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/70 backdrop-blur-sm animate-fadeIn">
@@ -13,8 +60,8 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
         <div className="w-screen max-w-md bg-[#0a0e29] border-l border-[rgba(22,44,153,0.35)] shadow-2xl flex flex-col justify-between">
-          
-          {/* Header */}
+
+          {/* ── Header ── */}
           <div className="p-6 border-b border-[rgba(22,44,153,0.3)] bg-[#111633]/60 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <img
@@ -23,7 +70,9 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
                 className="w-10 h-10 rounded-full border border-[#1BA657] p-0.5 bg-[#0a0e29] object-cover"
               />
               <div>
-                <h2 className="text-sm font-extrabold text-white">{currentUser?.name || "Trader Account"}</h2>
+                <h2 className="text-sm font-extrabold text-white">
+                  {currentUser?.name || "Trader Account"}
+                </h2>
                 <p className="text-[11px] text-slate-400 font-mono">{currentUser?.email}</p>
               </div>
             </div>
@@ -32,14 +81,29 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
             </button>
           </div>
 
-          {/* Body */}
+          {/* ── Body ── */}
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-[#1BA657]" /> My Purchased Themes ({userLibrary.length})
+                <Layers className="w-3.5 h-3.5 text-[#1BA657]" />
+                My Purchased Themes ({userLibrary.length})
               </span>
             </div>
 
+            {/* Download policy info banner */}
+            {userLibrary.length > 0 && (
+              <div className="flex items-start gap-2 p-3 rounded-xl bg-[#111633] border border-[rgba(22,44,153,0.3)]">
+                <Shield className="w-4 h-4 text-[#1BA657] shrink-0 mt-0.5" />
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Each product allows up to{" "}
+                  <span className="text-white font-bold">{MAX_DOWNLOADS} secure downloads</span>.
+                  Links expire after 48 hrs. Email{" "}
+                  <span className="text-[#1BA657]">support@jtgthemes.com</span> to request a reset.
+                </p>
+              </div>
+            )}
+
+            {/* Empty state */}
             {userLibrary.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-64 text-center space-y-3">
                 <div className="w-14 h-14 rounded-full bg-[#111633] flex items-center justify-center border border-slate-800">
@@ -47,7 +111,8 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
                 </div>
                 <p className="text-slate-300 text-xs font-medium">No themes purchased yet.</p>
                 <p className="text-slate-500 text-[11px] max-w-xs">
-                  Purchases made with your email are automatically unlocked and stored here for lifetime re-downloading.
+                  Purchases made with your email are automatically unlocked and stored here for secure
+                  re-downloading.
                 </p>
                 <button
                   onClick={onClose}
@@ -58,65 +123,109 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
               </div>
             ) : (
               <div className="space-y-4">
-                {userLibrary.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-4 rounded-2xl bg-[#111633]/70 border border-[rgba(22,44,153,0.3)] space-y-3"
-                  >
-                    <div className="flex items-start gap-3">
-                      <img
-                        src={item.product?.previews?.[0]?.url}
-                        alt={item.product?.title}
-                        className="w-16 h-16 object-cover rounded-xl border border-slate-700/50"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1BA657]/20 text-[#1BA657]">
-                          Active License
+                {userLibrary.map((item) => {
+                  const productId   = item.product?.id || item.id;
+                  const isLoading   = downloadingId === productId;
+                  const error       = downloadErrors[productId];
+                  const stats       = downloadStats[productId];
+                  const limitReached = error?.includes("limit reached");
+
+                  return (
+                    <div
+                      key={item.id || item.reference || productId}
+                      className="p-4 rounded-2xl bg-[#111633]/70 border border-[rgba(22,44,153,0.3)] space-y-3"
+                    >
+                      {/* Product info row */}
+                      <div className="flex items-start gap-3">
+                        <img
+                          src={item.product?.previews?.[0]?.url}
+                          alt={item.product?.title}
+                          className="w-16 h-16 object-cover rounded-xl border border-slate-700/50"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1BA657]/20 text-[#1BA657]">
+                            Active License
+                          </span>
+                          <h4 className="text-xs font-bold text-white truncate mt-1">
+                            {item.product?.title}
+                          </h4>
+                          <p className="text-[11px] text-slate-400 font-mono">Ref: {item.reference}</p>
+                        </div>
+                      </div>
+
+                      {/* Download usage counter */}
+                      {stats && (
+                        <div className="flex items-center gap-2 text-[10px] text-slate-400">
+                          <CheckCircle2 className="w-3 h-3 text-[#1BA657]" />
+                          <span>
+                            {stats.used}/{MAX_DOWNLOADS} downloads used
+                          </span>
+                          <span className="text-slate-600">•</span>
+                          <span className={stats.remaining <= 1 ? "text-amber-400 font-bold" : ""}>
+                            {stats.remaining} remaining
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Error message */}
+                      {error && (
+                        <div className="flex items-start gap-1.5 p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30">
+                          <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+                          <p className="text-[10px] text-rose-300 leading-relaxed">{error}</p>
+                        </div>
+                      )}
+
+                      {/* Download bar */}
+                      <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
+                        <span className="text-[11px] text-slate-400 font-mono">
+                          {item.product?.downloadSize}
                         </span>
-                        <h4 className="text-xs font-bold text-white truncate mt-1">
-                          {item.product?.title}
-                        </h4>
-                        <p className="text-[11px] text-slate-400 font-mono">
-                          Ref: {item.reference}
-                        </p>
+                        <button
+                          onClick={() => handleDownload(item)}
+                          disabled={isLoading || limitReached}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                            limitReached
+                              ? "bg-slate-800 text-slate-500 cursor-not-allowed"
+                              : isLoading
+                              ? "glass-button-primary opacity-70 cursor-not-allowed"
+                              : "glass-button-primary cursor-pointer"
+                          }`}
+                        >
+                          {isLoading ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              Generating…
+                            </>
+                          ) : limitReached ? (
+                            <>
+                              <Shield className="w-3.5 h-3.5" />
+                              Limit Reached
+                            </>
+                          ) : (
+                            <>
+                              <Download className="w-3.5 h-3.5" />
+                              Download ZIP
+                            </>
+                          )}
+                        </button>
                       </div>
                     </div>
-
-                    <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
-                      <span className="text-[11px] text-slate-400 font-mono">
-                        {item.product?.downloadSize}
-                      </span>
-                      <a
-                        href={item.product?.downloadUrl || "#"}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-3 py-1.5 rounded-lg glass-button-primary text-xs font-bold flex items-center gap-1.5"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Download ZIP
-                      </a>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
 
-          {/* Footer */}
+          {/* ── Footer ── */}
           <div className="p-6 border-t border-[rgba(22,44,153,0.3)] bg-[#111633]/80 flex items-center justify-between">
             <button
-              onClick={() => {
-                logout();
-                onClose();
-              }}
+              onClick={() => { logout(); onClose(); }}
               className="flex items-center gap-2 text-xs font-semibold text-rose-400 hover:text-rose-300 transition"
             >
               <LogOut className="w-4 h-4" />
               Sign Out
             </button>
-            <span className="text-[11px] text-slate-500 font-mono">
-              JTG Cloud License v2.4
-            </span>
+            <span className="text-[11px] text-slate-500 font-mono">JTG Cloud License v2.4</span>
           </div>
 
         </div>

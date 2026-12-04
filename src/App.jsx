@@ -180,6 +180,21 @@ function MainStoreApp() {
   const [activeDeliveredEmail, setActiveDeliveredEmail] = useState(null);
   const [pendingCheckout, setPendingCheckout] = useState(null);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get("library") === "open") {
+      if (currentUser) {
+        setIsLibraryOpen(true);
+      } else {
+        setIsAuthOpen(true);
+      }
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("library");
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams, currentUser]);
+
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 3500);

@@ -83,7 +83,12 @@ export default function Footer({ onResetFilters }) {
         <div className="mt-12 pt-6 border-t border-slate-800 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>© {new Date().getFullYear()} Johnad Traders Group • JTG Themes. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <span className="text-slate-400">High-Performance Gadget Wallpapers & Themes</span>
+            <a
+              href="https://themes.johnadtradersgroup.name.ng/"
+              className="text-slate-400 hover:text-[#1BA657] transition-colors"
+            >
+              themes.johnadtradersgroup.name.ng
+            </a>
           </div>
         </div>
       </div>

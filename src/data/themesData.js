@@ -67,7 +67,7 @@ export const PRODUCTS = [
     ],
     downloadSize: "142 MB (ZIP Bundle)",
     fileFormat: "PNG, SVG, iOS Shortcut File (.shortcut), Wallpapers (4K/8K)",
-    downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-fx-bull-suite-v2.zip"
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
     id: "jtg-crypto-cyber-satoshi",
@@ -108,7 +108,7 @@ export const PRODUCTS = [
     ],
     downloadSize: "88 MB (ZIP Bundle)",
     fileFormat: "PNG, SVG, Android Icon Pack (.apk link + standalone)",
-    downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-crypto-satoshi-v1.zip"
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
     id: "jtg-defi-alpha-terminal",
@@ -149,7 +149,7 @@ export const PRODUCTS = [
     ],
     downloadSize: "110 MB (ZIP Bundle)",
     fileFormat: "PNG, ICNS, ICO, Terminal Themes",
-    downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-defi-alpha-v1.zip"
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
     id: "jtg-finance-wealth-exec",
@@ -196,7 +196,7 @@ export const PRODUCTS = [
     ],
     downloadSize: "195 MB (ZIP Bundle)",
     fileFormat: "PNG, SVG, iOS Shortcut, macOS Dynamic Wallpapers (.heic)",
-    downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-wealth-executive-v3.zip"
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
     id: "jtg-mindset-hustle-matrix",
@@ -237,7 +237,7 @@ export const PRODUCTS = [
     ],
     downloadSize: "65 MB (ZIP Bundle)",
     fileFormat: "PNG, SVG, iOS Shortcuts",
-    downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-mindset-matrix-v1.zip"
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
     id: "jtg-oled-candlestick-wallpapers",
@@ -277,7 +277,7 @@ export const PRODUCTS = [
     ],
     downloadSize: "75 MB (ZIP Bundle)",
     fileFormat: "PNG (8K & 4K UHD)",
-    downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-oled-candlestick-8k.zip"
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
     id: "jtg-ultimate-trader-ecosystem",
@@ -324,6 +324,6 @@ export const PRODUCTS = [
     ],
     downloadSize: "680 MB (Master ZIP Package)",
     fileFormat: "PNG, SVG, ICNS, ICO, iOS Shortcuts, HEIC Dynamic",
-    downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-ultimate-trader-master.zip"
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   }
 ];

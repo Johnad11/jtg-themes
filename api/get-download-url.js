@@ -45,9 +45,23 @@ function getFirebaseAdmin() {
 
 const MAX_DOWNLOADS = 5;
 const LINK_EXPIRY_MS = 48 * 60 * 60 * 1000; // 48 hours in milliseconds
+const ALLOWED_ORIGINS = [
+  "https://themes.johnadtradersgroup.name.ng",
+  "https://www.themes.johnadtradersgroup.name.ng",
+  "http://localhost:5173",
+  "http://localhost:3000"
+];
 
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = req.headers.origin;
+  if (
+    origin &&
+    (ALLOWED_ORIGINS.includes(origin) || origin.endsWith(".vercel.app"))
+  ) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  } else {
+    res.setHeader("Access-Control-Allow-Origin", "https://themes.johnadtradersgroup.name.ng");
+  }
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
@@ -74,7 +88,7 @@ export default async function handler(req, res) {
         return {
           status: 403,
           body: {
-            error: "Purchase not found. Please contact support@jtgthemes.com with your order reference.",
+            error: "Purchase not found. Please contact nwabuezejohnad11@gmail.com with your order reference.",
           },
         };
       }
@@ -120,7 +134,7 @@ export default async function handler(req, res) {
         return {
           status: 403,
           body: {
-            error: `Download limit reached (${MAX_DOWNLOADS}/${MAX_DOWNLOADS}). Contact support@jtgthemes.com to request a reset.`,
+            error: `Download limit reached (${MAX_DOWNLOADS}/${MAX_DOWNLOADS}). Contact nwabuezejohnad11@gmail.com to request a reset.`,
             limitReached: true,
             downloadsUsed: currentCount,
             downloadsRemaining: 0,
@@ -149,7 +163,7 @@ export default async function handler(req, res) {
     const [exists] = await file.exists();
     if (!exists) {
       return res.status(404).json({
-        error: "File not yet available in storage. Please check back shortly or contact support@jtgthemes.com.",
+        error: "File not yet available in storage. Please check back shortly or contact nwabuezejohnad11@gmail.com.",
       });
     }
 
@@ -177,7 +191,7 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error("[JTG Download URL Error]", err);
     return res.status(500).json({
-      error: "Server error while generating your link. Please try again or contact support@jtgthemes.com.",
+      error: "Server error while generating your link. Please try again or contact nwabuezejohnad11@gmail.com.",
     });
   }
 }

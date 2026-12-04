@@ -7,7 +7,7 @@ export default function EmailPreviewModal({ isOpen, onClose, emailData }) {
   if (!isOpen || !emailData) return null;
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(emailData.product?.downloadUrl || "https://jtgthemes.com");
+    navigator.clipboard.writeText(emailData.product?.downloadUrl || "https://themes.johnadtradersgroup.name.ng/?library=open");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

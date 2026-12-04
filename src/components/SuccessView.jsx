@@ -21,7 +21,7 @@ export default function SuccessView({
     itemCount: "24 Wallpapers + 64 Custom Icons + 8 Lockscreen Widgets",
     downloadSize: "142 MB (ZIP Bundle)",
     fileFormat: "PNG, SVG, iOS Shortcut File (.shortcut), Wallpapers (4K/8K)",
-    downloadUrl: "https://jtgthemes.com/downloads/bundles/jtg-fx-bull-suite-v2.zip"
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   };
   const customerEmail = orderData?.email || "trader@jtgthemes.com";
 

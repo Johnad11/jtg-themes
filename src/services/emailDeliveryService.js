@@ -3,16 +3,18 @@
  * Dispatches digital assets, receipt, and setup instructions directly to buyer's email.
  */
 
+const OFFICIAL_SITE_URL = "https://themes.johnadtradersgroup.name.ng";
+
 export const sendThemeDeliveryEmail = ({ orderData, product, email, reference }) => {
-  const recipientEmail = email || "customer@jtgthemes.com";
-  const downloadUrl = product.downloadUrl || `https://jtgthemes.com/downloads/bundles/${product.id}-v2.zip`;
+  const recipientEmail = email || "customer@johnadtradersgroup.name.ng";
+  const downloadUrl = `${OFFICIAL_SITE_URL}/?library=open`;
   const transactionRef = reference || orderData?.reference || `TRX-JTG-${Math.floor(100000 + Math.random() * 900000)}`;
 
   const emailPayload = {
     id: `MAIL-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     to: recipientEmail,
-    from: "JTG Themes Delivery <orders@jtgthemes.com>",
-    replyTo: "support@jtgthemes.com",
+    from: "JTG Themes Delivery <orders@johnadtradersgroup.name.ng>",
+    replyTo: "nwabuezejohnad11@gmail.com",
     subject: `Your Digital Theme Download is Ready! [${transactionRef}]`,
     sentAt: new Date().toISOString(),
     transactionReference: transactionRef,
@@ -30,7 +32,7 @@ export const sendThemeDeliveryEmail = ({ orderData, product, email, reference })
     messageBodyHtml: `
       <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #0a0e29; color: #f8fafc; padding: 32px 20px; max-width: 600px; margin: 0 auto; border-radius: 16px; border: 1px solid rgba(22, 44, 153, 0.4);">
         <div style="text-align: center; margin-bottom: 24px;">
-          <img src="/logo.png" alt="JTG Themes" style="width: 56px; height: 56px; margin: 0 auto 12px; display: block;" />
+          <img src="${OFFICIAL_SITE_URL}/logo.png" alt="JTG Themes" style="width: 56px; height: 56px; margin: 0 auto 12px; display: block;" />
           <h1 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 0;">Payment Confirmed!</h1>
           <p style="color: #94a3b8; font-size: 14px; margin: 6px 0 0;">Your digital workspace bundle is ready for immediate download.</p>
         </div>

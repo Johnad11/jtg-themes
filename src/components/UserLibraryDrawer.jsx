@@ -98,7 +98,7 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
                   Each product allows up to{" "}
                   <span className="text-white font-bold">{MAX_DOWNLOADS} secure downloads</span>.
                   Links expire after 48 hrs. Email{" "}
-                  <span className="text-[#1BA657]">support@jtgthemes.com</span> to request a reset.
+                  <span className="text-[#1BA657]">nwabuezejohnad11@gmail.com</span> to request a reset.
                 </p>
               </div>
             )}

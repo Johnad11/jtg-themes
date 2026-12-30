@@ -18,7 +18,7 @@ export default function SuccessView({
   const product = orderData?.product || {
     id: "jtg-starter-pack-v1",
     title: "JTG STARTER PACK V1",
-    itemCount: "Wallpaper Bundle (ZIP)",
+    itemCount: "Theme Bundle (ZIP)",
     downloadSize: "ZIP Bundle",
     fileFormat: "ZIP Archive",
     downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"

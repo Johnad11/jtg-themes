@@ -2,9 +2,9 @@ export const CATEGORIES = [
   "All",
   "FX & Charts",
   "Crypto & Web3",
-  "DeFi & Alpha",
   "Finance & Wealth",
-  "Motivation & Mindset"
+  "Minimalist",
+  "Motivations"
 ];
 
 export const DEVICE_TYPES = [
@@ -26,28 +26,28 @@ export const PRODUCTS = [
     id: "jtg-starter-pack-v1",
     assetFilename: "JTG.STARTER.PACK.01.zip",
     title: "JTG STARTER PACK V1",
-    tagline: "Essential handcrafted JTG trading wallpaper bundle for your daily setup.",
+    tagline: "Essential handcrafted JTG trading theme bundle for your daily setup.",
     category: "FX & Charts",
-    productType: "Wallpaper",
+    productType: "Theme",
     deviceType: "Complete Ecosystem Bundle",
-    priceNGN: 500,
-    priceUSD: 0.65,
+    priceNGN: 1500,
+    priceUSD: 1.95,
     rating: 5.0,
     reviewsCount: 0,
     downloads: 0,
     isFeatured: true,
     isBundle: true,
     badgeText: "Starter Pack",
-    itemCount: "Wallpaper Bundle (ZIP)",
+    itemCount: "Theme Bundle (ZIP)",
     includedAssets: [
-      "Handcrafted JTG Starter Pack V1 Wallpaper Collection",
+      "Handcrafted JTG Starter Pack V1 Theme Collection",
       "Optimized for Mobile, Tablet & Desktop Displays",
       "Personal Use License (Up to 5 Secure Downloads)"
     ],
     deviceBadge: "Bundle",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
+        url: "/previews/jtg-starter-pack-v1.jpg",
         type: "Bundle Preview",
         title: "JTG STARTER PACK V1"
       }
@@ -81,7 +81,7 @@ export const PRODUCTS = [
     deviceBadge: "Bundle",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?auto=format&fit=crop&w=1200&q=80",
+        url: "/previews/jtg-starter-pack-v2.jpg",
         type: "Bundle Preview",
         title: "JTG STARTER PACK V2"
       }
@@ -95,7 +95,7 @@ export const PRODUCTS = [
     assetFilename: "JTG.TRADER.DNA.zip",
     title: "Trader DNA",
     tagline: "Built for disciplined traders — signature Trader DNA wallpaper bundle.",
-    category: "Motivation & Mindset",
+    category: "Motivations",
     productType: "Wallpaper",
     deviceType: "Complete Ecosystem Bundle",
     priceNGN: 800,
@@ -115,7 +115,7 @@ export const PRODUCTS = [
     deviceBadge: "Bundle",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80",
+        url: "/previews/jtg-trader-dna.jpg",
         type: "Bundle Preview",
         title: "Trader DNA"
       }
@@ -127,7 +127,7 @@ export const PRODUCTS = [
   {
     id: "jtg-t01-pc-lonely-candles",
     assetFilename: "T01.PC.png",
-    title: "Lonely Candles",
+    title: "Bull vs Bear",
     tagline: "Minimalist dark trading candlestick wallpaper built for desktop & laptop screens.",
     category: "FX & Charts",
     categories: ["FX & Charts", "Crypto & Web3"],
@@ -143,16 +143,16 @@ export const PRODUCTS = [
     badgeText: "Mac/PC",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Lonely Candles Desktop Wallpaper (PNG)",
+      "Full-Resolution Bull vs Bear Desktop Wallpaper (PNG)",
       "Optimized for Mac & Windows Displays",
       "Personal Use License (Up to 5 Secure Downloads)"
     ],
     deviceBadge: "Mac/PC",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
+        url: "/previews/bull-vs-bear.jpg",
         type: "Mac/PC Preview",
-        title: "Lonely Candles"
+        title: "Bull vs Bear"
       }
     ],
     downloadSize: "PNG Wallpaper",
@@ -185,7 +185,7 @@ export const PRODUCTS = [
     deviceBadge: "Mac/PC",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?auto=format&fit=crop&w=1200&q=80",
+        url: "/previews/scaling.jpg",
         type: "Mac/PC Preview",
         title: "Scaling"
       }
@@ -197,8 +197,8 @@ export const PRODUCTS = [
   {
     id: "jtg-t03-i-lonely-candles",
     assetFilename: "T03.I.png",
-    title: "Lonely Candles (iPhone)",
-    tagline: "Sleek Lonely Candles trading wallpaper formatted specifically for iPhone screens.",
+    title: "Bull vs Bear (iPhone)",
+    tagline: "Sleek Bull vs Bear trading wallpaper formatted specifically for iPhone screens.",
     category: "FX & Charts",
     categories: ["FX & Charts", "Crypto & Web3"],
     productType: "Wallpaper",
@@ -213,16 +213,16 @@ export const PRODUCTS = [
     badgeText: "iPhone",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Lonely Candles iPhone Wallpaper (PNG)",
+      "Full-Resolution Bull vs Bear iPhone Wallpaper (PNG)",
       "Formatted for iPhone Lock & Home Screens",
       "Personal Use License (Up to 5 Secure Downloads)"
     ],
     deviceBadge: "iPhone",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
+        url: "/previews/bull-vs-bear.jpg",
         type: "iPhone Preview",
-        title: "Lonely Candles (iPhone)"
+        title: "Bull vs Bear (iPhone)"
       }
     ],
     downloadSize: "PNG Wallpaper",
@@ -232,8 +232,8 @@ export const PRODUCTS = [
   {
     id: "jtg-t04-a-space-traders",
     assetFilename: "T04.A.png",
-    title: "Space Traders",
-    tagline: "Cosmic FX & crypto trader aesthetic wallpaper designed for Android displays.",
+    title: "The Climb",
+    tagline: "Minimalist trader mindset wallpaper designed for Android displays.",
     category: "FX & Charts",
     categories: ["FX & Charts", "Crypto & Web3"],
     productType: "Wallpaper",
@@ -248,16 +248,16 @@ export const PRODUCTS = [
     badgeText: "Android",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Space Traders Android Wallpaper (PNG)",
+      "Full-Resolution The Climb Android Wallpaper (PNG)",
       "Formatted for Android Lock & Home Screens",
       "Personal Use License (Up to 5 Secure Downloads)"
     ],
     deviceBadge: "Android",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&w=1200&q=80",
+        url: "/previews/the-climb.jpg",
         type: "Android Preview",
-        title: "Space Traders"
+        title: "The Climb"
       }
     ],
     downloadSize: "PNG Wallpaper",
@@ -267,8 +267,8 @@ export const PRODUCTS = [
   {
     id: "jtg-t05-a-lonely-candles",
     assetFilename: "T05.A.png",
-    title: "Lonely Candles (Android)",
-    tagline: "Sleek Lonely Candles trading wallpaper formatted specifically for Android screens.",
+    title: "Bull vs Bear (Android)",
+    tagline: "Sleek Bull vs Bear trading wallpaper formatted specifically for Android screens.",
     category: "FX & Charts",
     categories: ["FX & Charts", "Crypto & Web3"],
     productType: "Wallpaper",
@@ -283,16 +283,16 @@ export const PRODUCTS = [
     badgeText: "Android",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Lonely Candles Android Wallpaper (PNG)",
+      "Full-Resolution Bull vs Bear Android Wallpaper (PNG)",
       "Formatted for Android Lock & Home Screens",
       "Personal Use License (Up to 5 Secure Downloads)"
     ],
     deviceBadge: "Android",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
+        url: "/previews/bull-vs-bear.jpg",
         type: "Android Preview",
-        title: "Lonely Candles (Android)"
+        title: "Bull vs Bear (Android)"
       }
     ],
     downloadSize: "PNG Wallpaper",
@@ -325,7 +325,7 @@ export const PRODUCTS = [
     deviceBadge: "Android",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?auto=format&fit=crop&w=1200&q=80",
+        url: "/previews/scaling.jpg",
         type: "Android Preview",
         title: "Scaling (Android)"
       }

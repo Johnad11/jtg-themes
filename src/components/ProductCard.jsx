@@ -38,10 +38,14 @@ export default function ProductCard({
         </div>
 
         {/* Invisible Click / Drag Shield Layer */}
-        <div className="absolute inset-0 bg-transparent z-10 pointer-events-auto" onContextMenu={(e) => e.preventDefault()} />
+        <div
+          className="absolute inset-0 bg-transparent z-10 pointer-events-auto cursor-pointer"
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={() => onQuickView(product)}
+        />
 
         {/* Top Badges */}
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+        <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
           {product.isFeatured ? (
             <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wide bg-[#FFB800] text-black shadow-[0_0_12px_rgba(255,184,0,0.6)] flex items-center gap-1">
               <Zap className="w-3 h-3 fill-black" />
@@ -60,10 +64,14 @@ export default function ProductCard({
         </div>
 
         {/* Hover Quick Action Buttons */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e29] via-[#0a0e29]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3 p-4">
+        <div className="absolute inset-0 z-20 bg-gradient-to-t from-[#0a0e29] via-[#0a0e29]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3 p-4">
           <button
-            onClick={() => onQuickView(product)}
-            className="px-4 py-2.5 rounded-xl glass-button-secondary font-semibold text-xs flex items-center gap-2 shadow-lg"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickView(product);
+            }}
+            className="px-4 py-2.5 rounded-xl glass-button-secondary font-semibold text-xs flex items-center gap-2 shadow-lg cursor-pointer"
           >
             <Eye className="w-4 h-4 text-[#1BA657]" />
             Quick Preview

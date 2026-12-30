@@ -10,34 +10,66 @@ export default function CartDrawer({
   onClearCart,
   onCheckoutCart
 }) {
-  const { currentUser } = useAuth();
+  const { currentUser, userLibrary } = useAuth();
   const [discountCode, setDiscountCode] = useState("");
   const [discountPercent, setDiscountPercent] = useState(0);
+  const [appliedPromo, setAppliedPromo] = useState("");
   const [promoMessage, setPromoMessage] = useState("");
   const [email, setEmail] = useState(currentUser?.email || "");
   const [emailError, setEmailError] = useState("");
 
   if (!isOpen) return null;
 
+  const isNewUser = !userLibrary || userLibrary.length === 0;
+  const traderDnaItem = cartItems.find((item) => item.id === "jtg-trader-dna");
 
   const applyPromo = (e) => {
     e.preventDefault();
-    if (discountCode.trim().toUpperCase() === "JTG10" || discountCode.trim().toUpperCase() === "BULL10") {
+    const code = discountCode.trim().toUpperCase();
+    if (code === "NEWYEAR") {
+      if (!isNewUser) {
+        setAppliedPromo("");
+        setDiscountPercent(0);
+        setPromoMessage("The NEWYEAR code is for new users only.");
+        return;
+      }
+      if (!traderDnaItem) {
+        setAppliedPromo("");
+        setDiscountPercent(0);
+        setPromoMessage("Add 'Trader DNA' to your cart to claim 100% off with NEWYEAR.");
+        return;
+      }
+      setAppliedPromo("NEWYEAR");
+      setDiscountPercent(0);
+      setPromoMessage("NEWYEAR applied! Trader DNA is 100% FREE for new users.");
+    } else if (code === "JTG10" || code === "BULL10") {
+      setAppliedPromo(code);
       setDiscountPercent(10);
       setPromoMessage("10% Alpha Trader Discount Applied!");
-    } else if (discountCode.trim().toUpperCase() === "VIP20") {
+    } else if (code === "VIP20") {
+      setAppliedPromo(code);
       setDiscountPercent(20);
       setPromoMessage("20% VIP Executive Discount Applied!");
     } else {
-      setPromoMessage("Invalid promo code. Try 'JTG10' or 'VIP20'.");
+      setAppliedPromo("");
+      setDiscountPercent(0);
+      setPromoMessage("Invalid promo code. Try 'NEWYEAR', 'JTG10', or 'VIP20'.");
     }
   };
 
   const rawSubtotalNGN = cartItems.reduce((acc, item) => acc + item.priceNGN, 0);
   const rawSubtotalUSD = cartItems.reduce((acc, item) => acc + item.priceUSD, 0);
 
-  const finalNGN = Math.round(rawSubtotalNGN * (1 - discountPercent / 100));
-  const finalUSD = rawSubtotalUSD * (1 - discountPercent / 100);
+  const isNewYearActive = appliedPromo === "NEWYEAR" && isNewUser && Boolean(traderDnaItem);
+  const discountNGN = isNewYearActive
+    ? traderDnaItem.priceNGN
+    : Math.round(rawSubtotalNGN * (discountPercent / 100));
+  const discountUSD = isNewYearActive
+    ? traderDnaItem.priceUSD
+    : rawSubtotalUSD * (discountPercent / 100);
+
+  const finalNGN = Math.max(0, Math.round(rawSubtotalNGN - discountNGN));
+  const finalUSD = Math.max(0, rawSubtotalUSD - discountUSD);
 
   const formatPrice = (ngn, usd) => {
     return `₦${Math.round(ngn).toLocaleString()} ($${Number(usd).toFixed(2)})`;
@@ -50,7 +82,12 @@ export default function CartDrawer({
       return;
     }
     setEmailError("");
-    onCheckoutCart({ email, amountNGN: finalNGN, items: cartItems });
+    onCheckoutCart({
+      email,
+      amountNGN: finalNGN,
+      items: cartItems,
+      promoCode: isNewYearActive ? "NEWYEAR" : appliedPromo
+    });
   };
 
   return (
@@ -140,7 +177,7 @@ export default function CartDrawer({
                     </button>
                   </div>
                   {promoMessage && (
-                    <p className={`text-[11px] mt-1 ${discountPercent > 0 ? "text-emerald-400" : "text-amber-400"}`}>
+                    <p className={`text-[11px] mt-1 ${discountPercent > 0 || isNewYearActive ? "text-emerald-400" : "text-amber-400"}`}>
                       {promoMessage}
                     </p>
                   )}
@@ -158,10 +195,12 @@ export default function CartDrawer({
                   <span>Subtotal:</span>
                   <span>{formatPrice(rawSubtotalNGN, rawSubtotalUSD)}</span>
                 </div>
-                {discountPercent > 0 && (
+                {(discountPercent > 0 || isNewYearActive) && (
                   <div className="flex justify-between text-emerald-400 font-medium">
-                    <span>Discount ({discountPercent}%):</span>
-                    <span>-{formatPrice(rawSubtotalNGN * (discountPercent / 100), rawSubtotalUSD * (discountPercent / 100))}</span>
+                    <span>
+                      {isNewYearActive ? "NEWYEAR (Trader DNA 100% Off):" : `Discount (${discountPercent}%):`}
+                    </span>
+                    <span>-{formatPrice(discountNGN, discountUSD)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-sm font-extrabold text-white pt-2 border-t border-slate-800">
@@ -190,7 +229,7 @@ export default function CartDrawer({
                 className="w-full py-3.5 rounded-xl glass-button-primary font-bold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
               >
                 <Zap className="w-4 h-4 fill-white" />
-                Checkout Now
+                {finalNGN === 0 ? "Claim Free Bundle" : "Checkout Now"}
               </button>
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">

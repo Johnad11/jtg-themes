@@ -421,7 +421,8 @@ export function AuthProvider({ children }) {
             deviceType: orderData.product.deviceType,
             downloadUrl: orderData.product.downloadUrl || "https://themes.johnadtradersgroup.name.ng/?library=open"
           },
-          licenseAcceptedAt: orderData.licenseAcceptedAt || new Date().toISOString()
+          licenseAcceptedAt: orderData.licenseAcceptedAt || new Date().toISOString(),
+          promoCode: orderData.promoCode || ""
         })
       });
 

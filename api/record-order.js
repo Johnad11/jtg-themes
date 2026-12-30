@@ -74,6 +74,7 @@ export default async function handler(req, res) {
     username,
     product,
     licenseAcceptedAt,
+    promoCode,
   } = req.body || {};
 
   if (!reference || !product?.id) {
@@ -86,12 +87,32 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Optional (recommended) server-side Paystack verification
+    const db = getAdminDb();
+
+    // Check if this is the eligible NEWYEAR free offer for Trader DNA (new users only)
+    const isNewYearFree =
+      String(promoCode || "").toUpperCase() === "NEWYEAR" &&
+      product.id === "jtg-trader-dna";
+
+    if (isNewYearFree) {
+      const prevOrders = await db
+        .collection("orders")
+        .where("email", "==", cleanEmail)
+        .limit(1)
+        .get();
+      if (!prevOrders.empty) {
+        return res.status(403).json({
+          error: "The NEWYEAR code is for new users only.",
+        });
+      }
+    }
+
+    // Optional (recommended) server-side Paystack verification (skipped only for free NEWYEAR Trader DNA)
     const paystackSecret = process.env.PAYSTACK_SECRET_KEY?.trim();
     let paystackVerified = false;
     let verifiedEmail = cleanEmail;
 
-    if (paystackSecret) {
+    if (paystackSecret && !isNewYearFree) {
       const verifyRes = await fetch(
         `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
         {
@@ -114,7 +135,6 @@ export default async function handler(req, res) {
       }
     }
 
-    const db = getAdminDb();
     const orderRef = db.collection("orders").doc(reference);
 
     await orderRef.set(

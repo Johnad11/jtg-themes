@@ -162,7 +162,7 @@ export const PRODUCTS = [
   {
     id: "jtg-t02-pc-scaling",
     assetFilename: "T02.PC.png",
-    title: "Scaling",
+    title: "Start Scaling",
     tagline: "Clean scaling-focused trading aesthetic wallpaper crafted for Mac & PC.",
     category: "FX & Charts",
     categories: ["FX & Charts", "Crypto & Web3"],
@@ -178,7 +178,7 @@ export const PRODUCTS = [
     badgeText: "Mac/PC",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Scaling Desktop Wallpaper (PNG)",
+      "Full-Resolution Start Scaling Desktop Wallpaper (PNG)",
       "Optimized for Mac & Windows Displays",
       "Personal Use License (Up to 5 Secure Downloads)"
     ],
@@ -187,7 +187,7 @@ export const PRODUCTS = [
       {
         url: "/previews/scaling.jpg",
         type: "Mac/PC Preview",
-        title: "Scaling"
+        title: "Start Scaling"
       }
     ],
     downloadSize: "PNG Wallpaper",
@@ -302,7 +302,7 @@ export const PRODUCTS = [
   {
     id: "jtg-t06-a-scaling",
     assetFilename: "T06.A.png",
-    title: "Scaling (Android)",
+    title: "Start Scaling (Android)",
     tagline: "Clean scaling-focused trading wallpaper formatted specifically for Android screens.",
     category: "FX & Charts",
     categories: ["FX & Charts", "Crypto & Web3"],
@@ -318,7 +318,7 @@ export const PRODUCTS = [
     badgeText: "Android",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Scaling Android Wallpaper (PNG)",
+      "Full-Resolution Start Scaling Android Wallpaper (PNG)",
       "Formatted for Android Lock & Home Screens",
       "Personal Use License (Up to 5 Secure Downloads)"
     ],
@@ -327,7 +327,7 @@ export const PRODUCTS = [
       {
         url: "/previews/scaling.jpg",
         type: "Android Preview",
-        title: "Scaling (Android)"
+        title: "Start Scaling (Android)"
       }
     ],
     downloadSize: "PNG Wallpaper",

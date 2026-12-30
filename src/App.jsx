@@ -278,10 +278,69 @@ function MainStoreApp() {
     });
   };
 
-  // Execute Cart Paystack Checkout (after License Gate acceptance)
-  const executeCheckoutCart = ({ email, amountNGN, items, licenseAcceptedAt }) => {
+  // Complete a verified cart order (shared by Paystack callback & free NEWYEAR promo)
+  const finalizeCartOrder = async ({ reference, buyerEmail, items, licenseAcceptedAt, promoCode }) => {
+    const mainProduct = items[0] || PRODUCTS[0];
+    const orderInfo = {
+      reference,
+      product: mainProduct,
+      email: buyerEmail,
+      licenseAcceptedAt,
+      promoCode
+    };
+
+    try {
+      sessionStorage.setItem(`jtg_dispatched_${orderInfo.reference}`, "1");
+    } catch {}
+
+    // Automated Email Delivery & Firestore record for all items in cart
+    for (const item of items) {
+      sendThemeDeliveryEmail({
+        orderData: orderInfo,
+        product: item,
+        email: buyerEmail,
+        reference: orderInfo.reference
+      });
+      await addPurchasedProduct({
+        reference: orderInfo.reference,
+        product: item,
+        email: buyerEmail,
+        licenseAcceptedAt,
+        promoCode
+      });
+    }
+
+    const deliveredMail = sendThemeDeliveryEmail({
+      orderData: orderInfo,
+      product: mainProduct,
+      email: buyerEmail,
+      reference: orderInfo.reference
+    });
+    setActiveDeliveredEmail(deliveredMail);
+
+    setCartItems([]);
+    setIsCartOpen(false);
+    navigate(`/success?reference=${reference}&product_id=${mainProduct.id}&email=${encodeURIComponent(buyerEmail)}`);
+  };
+
+  // Execute Cart Checkout (after License Gate acceptance)
+  const executeCheckoutCart = async ({ email, amountNGN, items, licenseAcceptedAt, promoCode }) => {
     const mainProduct = items[0] || PRODUCTS[0];
     const buyerEmail = email || currentUser?.email || "trader@jtgthemes.com";
+
+    // Free NEWYEAR promo (100% off Trader DNA) — bypass Paystack since Paystack rejects ₦0
+    if (amountNGN <= 0 && promoCode === "NEWYEAR") {
+      const freeRef = `FREE-JTG-${Math.floor(100000 + Math.random() * 900000)}-${Date.now().toString().slice(-4)}`;
+      showToast("Claiming your free NEWYEAR Trader DNA bundle...");
+      await finalizeCartOrder({
+        reference: freeRef,
+        buyerEmail,
+        items,
+        licenseAcceptedAt,
+        promoCode
+      });
+      return;
+    }
 
     showToast("Initializing Checkout for Cart items...");
     triggerPaystackCheckout({
@@ -293,45 +352,13 @@ function MainStoreApp() {
       },
       onSuccess: async (response) => {
         showToast("Payment verified! Digital themes dispatched to email...");
-
-        const orderInfo = {
+        await finalizeCartOrder({
           reference: response.reference,
-          product: mainProduct,
-          email: buyerEmail,
-          licenseAcceptedAt
-        };
-
-        try {
-          sessionStorage.setItem(`jtg_dispatched_${orderInfo.reference}`, "1");
-        } catch {}
-
-        // Automated Email Delivery & Firestore record for all items in cart
-        for (const item of items) {
-          sendThemeDeliveryEmail({
-            orderData: orderInfo,
-            product: item,
-            email: buyerEmail,
-            reference: orderInfo.reference
-          });
-          await addPurchasedProduct({
-            reference: orderInfo.reference,
-            product: item,
-            email: buyerEmail,
-            licenseAcceptedAt
-          });
-        }
-
-        const deliveredMail = sendThemeDeliveryEmail({
-          orderData: orderInfo,
-          product: mainProduct,
-          email: buyerEmail,
-          reference: orderInfo.reference
+          buyerEmail,
+          items,
+          licenseAcceptedAt,
+          promoCode
         });
-        setActiveDeliveredEmail(deliveredMail);
-
-        setCartItems([]);
-        setIsCartOpen(false);
-        navigate(`/success?reference=${response.reference}&product_id=${mainProduct.id}&email=${encodeURIComponent(buyerEmail)}`);
       },
       onClose: () => {
         showToast("Checkout window closed.");
@@ -340,14 +367,15 @@ function MainStoreApp() {
   };
 
   // Cart Checkout Handler — opens License Agreement Gate first
-  const handleCheckoutCart = ({ email, amountNGN, items }) => {
+  const handleCheckoutCart = ({ email, amountNGN, items, promoCode }) => {
     const mainProduct = items[0] || PRODUCTS[0];
-    const totalUSD = items.reduce((sum, item) => sum + (item.priceUSD || 0), 0);
+    const totalUSD = amountNGN === 0 ? 0 : items.reduce((sum, item) => sum + (item.priceUSD || 0), 0);
     setPendingCheckout({
       type: "cart",
       email,
       amountNGN,
       items,
+      promoCode,
       displayProduct: {
         ...mainProduct,
         title: items.length > 1 ? `${mainProduct.title} + ${items.length - 1} more` : mainProduct.title,
@@ -370,7 +398,8 @@ function MainStoreApp() {
         email: checkout.email,
         amountNGN: checkout.amountNGN,
         items: checkout.items,
-        licenseAcceptedAt
+        licenseAcceptedAt,
+        promoCode: checkout.promoCode
       });
     }
   };

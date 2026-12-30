@@ -403,48 +403,75 @@ export function AuthProvider({ children }) {
       setUserLibrary(updated);
     }
 
-    // Persist to Master JTG Firestore backend
+    // Persist order via serverless Admin endpoint (bypasses restrictive client Firestore rules)
     try {
-      // 1. Record order in top-level 'orders' collection
-      const orderDocRef = doc(db, "orders", orderData.reference);
-      await setDoc(orderDocRef, {
-        reference: orderData.reference,
-        userUid: currentUser?.uid || "guest",
-        username: currentUser?.username || "guest",
-        email: targetEmail.toLowerCase(),
-        productId: orderData.product.id,
-        productIds: arrayUnion(orderData.product.id),
-        productTitle: orderData.product.title,
-        amountNGN: orderData.product.priceNGN,
-        amountUSD: orderData.product.priceUSD,
-        deviceType: orderData.product.deviceType,
-        licenseAcceptedAt: orderData.licenseAcceptedAt || new Date().toISOString(),
-        status: "success",
-        paymentGateway: "paystack",
-        createdAt: serverTimestamp()
-      }, { merge: true });
-
-      // 2. If user is authenticated, attach to users/{uid} document
-      if (auth.currentUser) {
-        const userDocRef = doc(db, "users", auth.currentUser.uid);
-        await setDoc(
-          userDocRef,
-          {
-            themes: {
-              purchasedThemes: arrayUnion({
-                id: orderData.product.id,
-                title: orderData.product.title,
-                reference: orderData.reference,
-                purchasedAt: new Date().toISOString(),
-                downloadUrl: orderData.product.downloadUrl || "#"
-              })
-            }
+      const orderRes = await fetch("/api/record-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reference: orderData.reference,
+          email: targetEmail.toLowerCase(),
+          userUid: currentUser?.uid || auth.currentUser?.uid || "guest",
+          username: currentUser?.username || "guest",
+          product: {
+            id: orderData.product.id,
+            title: orderData.product.title,
+            priceNGN: orderData.product.priceNGN,
+            priceUSD: orderData.product.priceUSD,
+            deviceType: orderData.product.deviceType,
+            downloadUrl: orderData.product.downloadUrl || "https://themes.johnadtradersgroup.name.ng/?library=open"
           },
-          { merge: true }
-        );
+          licenseAcceptedAt: orderData.licenseAcceptedAt || new Date().toISOString()
+        })
+      });
+
+      if (!orderRes.ok) {
+        const errData = await orderRes.json().catch(() => ({}));
+        console.warn("Server order record notice:", errData.error || orderRes.status);
       }
-    } catch (err) {
-      console.warn("Firestore purchase record notice:", err);
+    } catch (serverErr) {
+      console.warn("Server order record request failed, falling back to client Firestore:", serverErr);
+      // Fallback: direct client Firestore write
+      try {
+        const orderDocRef = doc(db, "orders", orderData.reference);
+        await setDoc(orderDocRef, {
+          reference: orderData.reference,
+          userUid: currentUser?.uid || "guest",
+          username: currentUser?.username || "guest",
+          email: targetEmail.toLowerCase(),
+          productId: orderData.product.id,
+          productIds: arrayUnion(orderData.product.id),
+          productTitle: orderData.product.title,
+          amountNGN: orderData.product.priceNGN,
+          amountUSD: orderData.product.priceUSD,
+          deviceType: orderData.product.deviceType,
+          licenseAcceptedAt: orderData.licenseAcceptedAt || new Date().toISOString(),
+          status: "success",
+          paymentGateway: "paystack",
+          createdAt: serverTimestamp()
+        }, { merge: true });
+
+        if (auth.currentUser) {
+          const userDocRef = doc(db, "users", auth.currentUser.uid);
+          await setDoc(
+            userDocRef,
+            {
+              themes: {
+                purchasedThemes: arrayUnion({
+                  id: orderData.product.id,
+                  title: orderData.product.title,
+                  reference: orderData.reference,
+                  purchasedAt: new Date().toISOString(),
+                  downloadUrl: orderData.product.downloadUrl || "#"
+                })
+              }
+            },
+            { merge: true }
+          );
+        }
+      } catch (err) {
+        console.warn("Firestore purchase record notice:", err);
+      }
     }
   };
 

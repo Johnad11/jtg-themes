@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import {
   X, Download, Layers, LogOut, FileArchive,
-  Shield, AlertTriangle, Loader2, CheckCircle2, Star, Pencil
+  Shield, AlertTriangle, Loader2, CheckCircle2, Star, Pencil, RefreshCw
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getSecureDownloadUrl, submitProductRating, MAX_DOWNLOADS } from "../services/downloadService";
 
 export default function UserLibraryDrawer({ isOpen, onClose, onStatsUpdated }) {
-  const { currentUser, userLibrary, logout, checkUsernameAvailability, claimUsername } = useAuth();
+  const { currentUser, userLibrary, logout, checkUsernameAvailability, claimUsername, refreshUserLibrary } = useAuth();
   const [downloadingId, setDownloadingId]   = useState(null);
   const [downloadErrors, setDownloadErrors] = useState({});
   const [downloadStats, setDownloadStats]   = useState({});
@@ -17,6 +17,14 @@ export default function UserLibraryDrawer({ isOpen, onClose, onStatsUpdated }) {
   const [newUsername, setNewUsername]         = useState("");
   const [usernameFeedback, setUsernameFeedback] = useState({ type: "", text: "" });
   const [savingUsername, setSavingUsername]   = useState(false);
+
+  // Missing purchase recovery by Paystack reference
+  const [showRecovery, setShowRecovery]           = useState(false);
+  const [recoverRef, setRecoverRef]               = useState("");
+  const [recoverProductId, setRecoverProductId]   = useState("");
+  const [recoverChoices, setRecoverChoices]       = useState([]);
+  const [recovering, setRecovering]               = useState(false);
+  const [recoverFeedback, setRecoverFeedback]     = useState({ type: "", text: "" });
 
   if (!isOpen) return null;
 
@@ -83,6 +91,65 @@ export default function UserLibraryDrawer({ isOpen, onClose, onStatsUpdated }) {
       }));
     } finally {
       setRatingBusyId(null);
+    }
+  };
+
+  const handleRecoverPurchase = async (e) => {
+    e.preventDefault();
+    const cleanRef = recoverRef.trim();
+    if (!cleanRef) return;
+
+    setRecovering(true);
+    setRecoverFeedback({ type: "", text: "" });
+
+    try {
+      const res = await fetch("/api/recover-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reference: cleanRef,
+          email: currentUser?.email,
+          userUid: currentUser?.uid,
+          username: currentUser?.username,
+          fallbackProductId: recoverProductId || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 422 && data.needsProductSelection) {
+        setRecoverChoices(data.matchingProducts || []);
+        setRecoverFeedback({
+          type: "info",
+          text: `Payment of ₦${data.paidNGN?.toLocaleString()} verified! Select the item you purchased below and click Restore.`,
+        });
+        setRecovering(false);
+        return;
+      }
+
+      if (!res.ok) {
+        setRecoverFeedback({
+          type: "error",
+          text: data.error || "Could not restore purchase.",
+        });
+        setRecovering(false);
+        return;
+      }
+
+      await refreshUserLibrary();
+      setRecoverRef("");
+      setRecoverProductId("");
+      setRecoverChoices([]);
+      setRecoverFeedback({
+        type: "success",
+        text: "Purchase restored! Your download is now available below.",
+      });
+    } catch {
+      setRecoverFeedback({
+        type: "error",
+        text: "Network error while checking Paystack. Please try again.",
+      });
+    } finally {
+      setRecovering(false);
     }
   };
 
@@ -205,7 +272,80 @@ export default function UserLibraryDrawer({ isOpen, onClose, onStatsUpdated }) {
                 <Layers className="w-3.5 h-3.5 text-[#1BA657]" />
                 My Downloads ({userLibrary.length})
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowRecovery((v) => !v);
+                  setRecoverFeedback({ type: "", text: "" });
+                }}
+                className="text-[11px] font-semibold text-[#1BA657] hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                Missing a purchase?
+              </button>
             </div>
+
+            {showRecovery && (
+              <form
+                onSubmit={handleRecoverPurchase}
+                className="p-3.5 rounded-xl bg-[#111633] border border-[#1BA657]/40 space-y-2.5"
+              >
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Paid on Paystack and the page refreshed? Paste the transaction reference from your Paystack receipt email to unlock it immediately:
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. TRX-JTG-693367-3048"
+                    value={recoverRef}
+                    onChange={(e) => {
+                      setRecoverRef(e.target.value);
+                      setRecoverChoices([]);
+                      setRecoverProductId("");
+                    }}
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-[#0a0e29] border border-[#162c99]/50 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={recovering}
+                    className="px-3 py-1.5 rounded-lg glass-button-primary text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
+                  >
+                    {recovering ? "Checking..." : "Restore"}
+                  </button>
+                </div>
+
+                {recoverChoices.length > 0 && (
+                  <select
+                    required
+                    value={recoverProductId}
+                    onChange={(e) => setRecoverProductId(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-lg bg-[#0a0e29] border border-[#162c99]/50 text-xs text-white focus:outline-none focus:border-[#1BA657]"
+                  >
+                    <option value="">Select the item you paid for...</option>
+                    {recoverChoices.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} (₦{p.priceNGN.toLocaleString()})
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {recoverFeedback.text && (
+                  <p
+                    className={`text-[11px] leading-relaxed ${
+                      recoverFeedback.type === "error"
+                        ? "text-rose-400"
+                        : recoverFeedback.type === "info"
+                        ? "text-amber-300"
+                        : "text-emerald-400"
+                    }`}
+                  >
+                    {recoverFeedback.text}
+                  </p>
+                )}
+              </form>
+            )}
 
             {/* Download policy info banner */}
             {userLibrary.length > 0 && (

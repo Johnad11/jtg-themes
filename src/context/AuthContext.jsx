@@ -729,6 +729,12 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const refreshUserLibrary = useCallback(async () => {
+    if (auth.currentUser) {
+      await fetchUserData(auth.currentUser);
+    }
+  }, [fetchUserData]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -743,7 +749,8 @@ export function AuthProvider({ children }) {
         logout,
         checkUsernameAvailability,
         claimUsername,
-        addPurchasedProduct
+        addPurchasedProduct,
+        refreshUserLibrary
       }}
     >
       {children}

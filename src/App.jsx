@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Routes, Route, useNavigate, useSearchParams, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import FilterBar from "./components/FilterBar";
@@ -13,7 +13,7 @@ import EmailPreviewModal from "./components/EmailPreviewModal";
 import LicenseGateModal from "./components/LicenseGateModal";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PRODUCTS } from "./data/themesData";
-import { triggerPaystackCheckout } from "./services/paystackService";
+import { triggerPaystackCheckout, getPendingPayment, clearPendingPayment } from "./services/paystackService";
 import { sendThemeDeliveryEmail } from "./services/emailDeliveryService";
 import { fetchProductStats } from "./services/downloadService";
 import { collection, onSnapshot } from "firebase/firestore";
@@ -190,7 +190,8 @@ function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail, onSt
 
 function MainStoreApp() {
   const navigate = useNavigate();
-  const { currentUser, needsUsername, addPurchasedProduct } = useAuth();
+  const { currentUser, needsUsername, addPurchasedProduct, refreshUserLibrary } = useAuth();
+  const recoveryInFlightRef = useRef(false);
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
@@ -324,10 +325,80 @@ function MainStoreApp() {
     }
   }, [searchParams, setSearchParams, currentUser]);
 
-  const showToast = (msg) => {
+  const showToast = useCallback((msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 3500);
-  };
+  }, []);
+
+  // Auto-recover payment if mobile browser refreshed while switching to a bank app
+  const checkPendingPaymentRecovery = useCallback(async () => {
+    if (recoveryInFlightRef.current) return;
+    const pending = getPendingPayment();
+    if (!pending?.reference || !pending?.items?.length) return;
+
+    recoveryInFlightRef.current = true;
+    try {
+      const res = await fetch("/api/record-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reference: pending.reference,
+          email: pending.email,
+          userUid: pending.userUid || currentUser?.uid || "",
+          username: pending.username || currentUser?.username || "",
+          items: pending.items,
+          licenseAcceptedAt: pending.licenseAcceptedAt,
+          promoCode: pending.promoCode || "",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.success) {
+        clearPendingPayment(pending.reference);
+        const mainItem = pending.items[0];
+        const fullProduct = PRODUCTS.find((p) => p.id === mainItem.id) || mainItem;
+
+        try {
+          const dispatchKey = `jtg_dispatched_${pending.reference}`;
+          if (!sessionStorage.getItem(dispatchKey)) {
+            sessionStorage.setItem(dispatchKey, "1");
+            const deliveredMail = sendThemeDeliveryEmail({
+              orderData: { reference: pending.reference, product: fullProduct, email: pending.email },
+              product: fullProduct,
+              email: pending.email,
+              reference: pending.reference,
+            });
+            setActiveDeliveredEmail(deliveredMail);
+          }
+        } catch {}
+
+        await refreshUserLibrary();
+        showToast("Payment verified! Your download is ready.");
+        navigate(`/success?reference=${pending.reference}&product_id=${mainItem.id}&email=${encodeURIComponent(pending.email)}`);
+      } else if (res.status === 402 && data.paymentStatus === "failed") {
+        clearPendingPayment(pending.reference);
+      }
+    } catch {
+      // Silently ignore network errors during background recovery
+    } finally {
+      recoveryInFlightRef.current = false;
+    }
+  }, [currentUser?.uid, currentUser?.username, navigate, refreshUserLibrary, showToast]);
+
+  useEffect(() => {
+    checkPendingPaymentRecovery();
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        checkPendingPaymentRecovery();
+      }
+    };
+    window.addEventListener("focus", checkPendingPaymentRecovery);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    return () => {
+      window.removeEventListener("focus", checkPendingPaymentRecovery);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+    };
+  }, [checkPendingPaymentRecovery]);
 
   const handleAddToCart = (product) => {
     if (cartItems.some((item) => item.id === product.id)) {
@@ -368,6 +439,10 @@ function MainStoreApp() {
       email: buyerEmail,
       amountNGN: product.priceNGN,
       product,
+      items: [product],
+      userUid: currentUser?.uid || "",
+      username: currentUser?.username || "",
+      licenseAcceptedAt,
       onSuccess: async (response) => {
         showToast("Payment confirmed! Preparing your download...");
 
@@ -393,6 +468,7 @@ function MainStoreApp() {
 
         // Save to user's permanent library & Firestore backend
         await addPurchasedProduct(orderInfo);
+        clearPendingPayment(orderInfo.reference);
 
         setQuickViewProduct(null);
         navigate(`/success?reference=${response.reference}&product_id=${product.id}&email=${encodeURIComponent(orderInfo.email)}`);
@@ -516,6 +592,11 @@ function MainStoreApp() {
         ...mainProduct,
         title: items.length > 1 ? `${mainProduct.title} + ${items.length - 1} more` : mainProduct.title
       },
+      items,
+      userUid: currentUser?.uid || "",
+      username: currentUser?.username || "",
+      licenseAcceptedAt,
+      promoCode,
       onSuccess: async (response) => {
         showToast("Payment confirmed! Preparing your downloads...");
         await finalizeCartOrder({
@@ -525,6 +606,7 @@ function MainStoreApp() {
           licenseAcceptedAt,
           promoCode
         });
+        clearPendingPayment(response.reference);
       },
       onClose: () => {
         showToast("Checkout window closed.");

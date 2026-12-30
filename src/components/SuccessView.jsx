@@ -16,11 +16,11 @@ export default function SuccessView({
 
   const reference = orderData?.reference || "TRX-JTG-884920-9921";
   const product = orderData?.product || {
-    id: "jtg-fx-bull-suite",
-    title: "Bull Market FX Trader Suite",
-    itemCount: "24 Wallpapers + 64 Custom Icons + 8 Lockscreen Widgets",
-    downloadSize: "142 MB (ZIP Bundle)",
-    fileFormat: "PNG, SVG, iOS Shortcut File (.shortcut), Wallpapers (4K/8K)",
+    id: "jtg-starter-pack-v1",
+    title: "JTG STARTER PACK V1",
+    itemCount: "Wallpaper Bundle (ZIP)",
+    downloadSize: "ZIP Bundle",
+    fileFormat: "ZIP Archive",
     downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   };
   const customerEmail = orderData?.email || "trader@jtgthemes.com";

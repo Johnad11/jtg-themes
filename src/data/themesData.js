@@ -23,307 +23,315 @@ export const ASSET_TYPES = [
 
 export const PRODUCTS = [
   {
-    id: "jtg-fx-bull-suite",
-    title: "Bull Market FX Trader Suite",
-    tagline: "High-frequency candlestick aesthetics & dark terminal minimalism for forex traders.",
+    id: "jtg-starter-pack-v1",
+    assetFilename: "JTG.STARTER.PACK.01.zip",
+    title: "JTG STARTER PACK V1",
+    tagline: "Essential handcrafted JTG trading wallpaper bundle for your daily setup.",
     category: "FX & Charts",
-    productType: "Theme",
+    productType: "Wallpaper",
     deviceType: "Complete Ecosystem Bundle",
-    priceNGN: 4500,
-    priceUSD: 5.80,
-    originalPriceNGN: 7000,
-    rating: 4.9,
-    reviewsCount: 142,
-    downloads: 1280,
+    priceNGN: 500,
+    priceUSD: 0.65,
+    rating: 5.0,
+    reviewsCount: 0,
+    downloads: 0,
     isFeatured: true,
     isBundle: true,
-    badgeText: "Best Seller",
-    itemCount: "24 Wallpapers + 64 Custom Icons + 8 Lockscreen Widgets",
+    badgeText: "Starter Pack",
+    itemCount: "Wallpaper Bundle (ZIP)",
     includedAssets: [
-      "12 Ultra-HD 4K Mobile Wallpapers (OLED Dark & Emerald Green)",
-      "12 Ultra-HD 8K Desktop & Ultrawide Wallpapers (3840x2160 & 5120x1440)",
-      "64 Custom Hand-crafted FX Currency & Trading App Icons",
-      "8 Custom iOS/Android Lock Screen & Home Screen Widgets",
-      "MetaTrader 4/5 & TradingView Accent Color Match Palette",
-      "Complete Step-by-Step Setup Video & PDF Guide"
+      "Handcrafted JTG Starter Pack V1 Wallpaper Collection",
+      "Optimized for Mobile, Tablet & Desktop Displays",
+      "Personal Use License (Up to 5 Secure Downloads)"
     ],
-    deviceBadge: "Mobile + Desktop + Tablet",
+    deviceBadge: "Bundle",
     previews: [
       {
         url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
-        type: "iPhone Mockup",
-        title: "Forex Candlestick Mobile Setup"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?auto=format&fit=crop&w=1200&q=80",
-        type: "MacBook Mockup",
-        title: "TradingView 4K Desktop Layout"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&w=1200&q=80",
-        type: "iPad Mockup",
-        title: "iPad Pro Order Book Display"
+        type: "Bundle Preview",
+        title: "JTG STARTER PACK V1"
       }
     ],
-    downloadSize: "142 MB (ZIP Bundle)",
-    fileFormat: "PNG, SVG, iOS Shortcut File (.shortcut), Wallpapers (4K/8K)",
+    downloadSize: "ZIP Bundle",
+    fileFormat: "ZIP Archive",
     downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
-    id: "jtg-crypto-cyber-satoshi",
-    title: "Satoshi Cyber Crypto Bundle",
-    tagline: "Futuristic Web3 cyber grid themes with neon ledger accents for crypto degens.",
-    category: "Crypto & Web3",
-    productType: "Theme",
-    deviceType: "iPhone/Android",
-    priceNGN: 3200,
-    priceUSD: 4.10,
-    originalPriceNGN: 4800,
-    rating: 4.85,
-    reviewsCount: 98,
-    downloads: 940,
+    id: "jtg-starter-pack-v2",
+    assetFilename: "JTG.STARTER.PACK.02.zip",
+    title: "JTG STARTER PACK V2",
+    tagline: "The second edition JTG wallpaper bundle with fresh sleek trading visuals.",
+    category: "FX & Charts",
+    productType: "Wallpaper",
+    deviceType: "Complete Ecosystem Bundle",
+    priceNGN: 500,
+    priceUSD: 0.65,
+    rating: 5.0,
+    reviewsCount: 0,
+    downloads: 0,
     isFeatured: true,
-    isBundle: false,
-    badgeText: "Featured",
-    itemCount: "16 Wallpapers + 48 Icons + 4 Lock Widgets",
+    isBundle: true,
+    badgeText: "New Release",
+    itemCount: "Wallpaper Bundle (ZIP)",
     includedAssets: [
-      "10 Cyberpunk BTC/ETH OLED Mobile Wallpapers",
-      "6 Abstract Ledger Matrix Lock Screens",
-      "48 Custom Crypto Wallet & Exchange App Icons (TrustWallet, Binance, Metamask, Phantom)",
-      "4 Custom iOS/Android Price Tracker Widgets",
-      "Dark Mode Cyber Theme Configuration Guide"
+      "Handcrafted JTG Starter Pack V2 Wallpaper Collection",
+      "Optimized for Mobile, Tablet & Desktop Displays",
+      "Personal Use License (Up to 5 Secure Downloads)"
     ],
-    deviceBadge: "iPhone / Android",
+    deviceBadge: "Bundle",
     previews: [
       {
-        url: "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&w=1200&q=80",
-        type: "iPhone Mockup",
-        title: "Satoshi Cyber Home Screen"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1621416894569-0f39ed31d247?auto=format&fit=crop&w=1200&q=80",
-        type: "Android Mockup",
-        title: "Neon Crypto Lock Screen"
+        url: "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?auto=format&fit=crop&w=1200&q=80",
+        type: "Bundle Preview",
+        title: "JTG STARTER PACK V2"
       }
     ],
-    downloadSize: "88 MB (ZIP Bundle)",
-    fileFormat: "PNG, SVG, Android Icon Pack (.apk link + standalone)",
+    downloadSize: "ZIP Bundle",
+    fileFormat: "ZIP Archive",
     downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
-    id: "jtg-defi-alpha-terminal",
-    title: "DeFi Alpha Terminal Wallpapers",
-    tagline: "Bloomberg Terminal inspired dark minimalism with emerald yields & liquidity indicators.",
-    category: "DeFi & Alpha",
+    id: "jtg-trader-dna",
+    assetFilename: "JTG.TRADER.DNA.zip",
+    title: "Trader DNA",
+    tagline: "Built for disciplined traders — signature Trader DNA wallpaper bundle.",
+    category: "Motivation & Mindset",
     productType: "Wallpaper",
-    deviceType: "Mac/PC",
-    priceNGN: 3800,
-    priceUSD: 4.90,
-    originalPriceNGN: 5500,
-    rating: 4.92,
-    reviewsCount: 115,
-    downloads: 810,
-    isFeatured: false,
-    isBundle: false,
-    badgeText: "Popular Wallpaper",
-    itemCount: "14 Wallpapers + 32 Terminal Folders",
+    deviceType: "Complete Ecosystem Bundle",
+    priceNGN: 800,
+    priceUSD: 1.00,
+    rating: 5.0,
+    reviewsCount: 0,
+    downloads: 0,
+    isFeatured: true,
+    isBundle: true,
+    badgeText: "Signature Pack",
+    itemCount: "Wallpaper Bundle (ZIP)",
     includedAssets: [
-      "8 Ultrawide 5120x1440 Dual-Monitor Wallpapers",
-      "6 Single 4K Monitor Bloomberg-Style Wallpapers",
-      "32 Custom Desktop System & Folder Icons (macOS & Windows)",
-      "Terminal Prompt Color Presets (iTerm2, Windows Terminal, Warp)",
-      "Quick Install Script for macOS & Windows"
+      "Complete Trader DNA Wallpaper Collection",
+      "Optimized for Mobile, Tablet & Desktop Displays",
+      "Personal Use License (Up to 5 Secure Downloads)"
     ],
-    deviceBadge: "Mac / PC",
+    deviceBadge: "Bundle",
     previews: [
       {
         url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80",
-        type: "MacBook Mockup",
-        title: "DeFi Alpha Desktop Monitor Layout"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80",
-        type: "Dual Monitor Mockup",
-        title: "Ultrawide Terminal Setup"
+        type: "Bundle Preview",
+        title: "Trader DNA"
       }
     ],
-    downloadSize: "110 MB (ZIP Bundle)",
-    fileFormat: "PNG, ICNS, ICO, Terminal Themes",
+    downloadSize: "ZIP Bundle",
+    fileFormat: "ZIP Archive",
     downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
-    id: "jtg-finance-wealth-exec",
-    title: "Wall Street Wealth Executive",
-    tagline: "Matte obsidian, brushed gold accents & executive wealth aesthetics for high earners.",
-    category: "Finance & Wealth",
-    productType: "Theme",
-    deviceType: "Complete Ecosystem Bundle",
-    priceNGN: 5500,
-    priceUSD: 7.10,
-    originalPriceNGN: 8000,
-    rating: 4.97,
-    reviewsCount: 210,
-    downloads: 1650,
-    isFeatured: true,
-    isBundle: true,
-    badgeText: "Executive Bundle",
-    itemCount: "30 Wallpapers + 80 Luxury Icons + 12 Custom Widgets",
-    includedAssets: [
-      "15 Matte Black & Brushed Amber Gold Mobile Wallpapers",
-      "15 Ultrawide & 4K Desktop Luxury Executive Wallpapers",
-      "80 Handcrafted Premium Banking, Investment & Productivity Icons",
-      "12 Custom Calendar & Wealth Tracker Lock Screen Widgets",
-      "Matching Apple Watch / WearOS Watch Faces",
-      "VIP Private Telegram Setup Support Access"
-    ],
-    deviceBadge: "All Devices (Complete Suite)",
-    previews: [
-      {
-        url: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=80",
-        type: "iPhone Mockup",
-        title: "Executive Obsidian Mobile Home Screen"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80",
-        type: "MacBook Mockup",
-        title: "Gold Accent Desktop Workspace"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80",
-        type: "iPad Mockup",
-        title: "iPad Executive Planner Display"
-      }
-    ],
-    downloadSize: "195 MB (ZIP Bundle)",
-    fileFormat: "PNG, SVG, iOS Shortcut, macOS Dynamic Wallpapers (.heic)",
-    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
-  },
-  {
-    id: "jtg-mindset-hustle-matrix",
-    title: "Mindset & Hustle Matrix Wallpapers",
-    tagline: "Disciplined obsidian quotes, focus grids & minimalist habit tracking wallpapers.",
-    category: "Motivation & Mindset",
-    productType: "Wallpaper",
-    deviceType: "iPhone/Android",
-    priceNGN: 2500,
-    priceUSD: 3.20,
-    originalPriceNGN: 3800,
-    rating: 4.78,
-    reviewsCount: 76,
-    downloads: 720,
-    isFeatured: false,
-    isBundle: false,
-    badgeText: "Wallpaper Pack",
-    itemCount: "18 Wallpapers + 40 Minimalist Icons",
-    includedAssets: [
-      "12 OLED Deep Slate Motivational Quote Mobile Wallpapers",
-      "6 Focus Grid Minimalist Lock Screen Wallpapers",
-      "40 Stealth Black App Icons",
-      "iOS Shortcuts Configuration Presets",
-      "Focus Mode Wallpaper Automation Setup Guide"
-    ],
-    deviceBadge: "iPhone / Android / iPad",
-    previews: [
-      {
-        url: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80",
-        type: "iPhone Mockup",
-        title: "Focus Matrix OLED Screen"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80",
-        type: "iPad Mockup",
-        title: "Minimalist Focus Mode iPad"
-      }
-    ],
-    downloadSize: "65 MB (ZIP Bundle)",
-    fileFormat: "PNG, SVG, iOS Shortcuts",
-    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
-  },
-  {
-    id: "jtg-oled-candlestick-wallpapers",
-    title: "OLED Candlestick 8K Wallpapers",
-    tagline: "Pure ultra-dark OLED trading floor candlestick chart wallpapers in 4K & 8K.",
+    id: "jtg-t01-pc-lonely-candles",
+    assetFilename: "T01.PC.png",
+    title: "Lonely Candles",
+    tagline: "Minimalist dark trading candlestick wallpaper built for desktop & laptop screens.",
     category: "FX & Charts",
+    categories: ["FX & Charts", "Crypto & Web3"],
     productType: "Wallpaper",
     deviceType: "Mac/PC",
-    priceNGN: 2200,
-    priceUSD: 2.80,
-    originalPriceNGN: 3500,
-    rating: 4.94,
-    reviewsCount: 88,
-    downloads: 1120,
-    isFeatured: true,
+    priceNGN: 250,
+    priceUSD: 0.35,
+    rating: 5.0,
+    reviewsCount: 0,
+    downloads: 0,
+    isFeatured: false,
     isBundle: false,
-    badgeText: "8K Wallpaper",
-    itemCount: "16 8K & 4K OLED Candlestick Wallpapers",
+    badgeText: "Mac/PC",
+    itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "8 8K Ultra-Wide Desktop Wallpapers (7680x4320 & 5120x1440)",
-      "8 4K Vertical OLED Mobile Wallpapers for iPhone & Android",
-      "High-contrast institutional order block colorways",
-      "Instant 1-Click ZIP Delivery"
+      "Full-Resolution Lonely Candles Desktop Wallpaper (PNG)",
+      "Optimized for Mac & Windows Displays",
+      "Personal Use License (Up to 5 Secure Downloads)"
     ],
-    deviceBadge: "Mobile + Desktop",
+    deviceBadge: "Mac/PC",
+    previews: [
+      {
+        url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
+        type: "Mac/PC Preview",
+        title: "Lonely Candles"
+      }
+    ],
+    downloadSize: "PNG Wallpaper",
+    fileFormat: "PNG Image",
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
+  },
+  {
+    id: "jtg-t02-pc-scaling",
+    assetFilename: "T02.PC.png",
+    title: "Scaling",
+    tagline: "Clean scaling-focused trading aesthetic wallpaper crafted for Mac & PC.",
+    category: "FX & Charts",
+    categories: ["FX & Charts", "Crypto & Web3"],
+    productType: "Wallpaper",
+    deviceType: "Mac/PC",
+    priceNGN: 250,
+    priceUSD: 0.35,
+    rating: 5.0,
+    reviewsCount: 0,
+    downloads: 0,
+    isFeatured: false,
+    isBundle: false,
+    badgeText: "Mac/PC",
+    itemCount: "1 High-Res Wallpaper (PNG)",
+    includedAssets: [
+      "Full-Resolution Scaling Desktop Wallpaper (PNG)",
+      "Optimized for Mac & Windows Displays",
+      "Personal Use License (Up to 5 Secure Downloads)"
+    ],
+    deviceBadge: "Mac/PC",
     previews: [
       {
         url: "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?auto=format&fit=crop&w=1200&q=80",
-        type: "MacBook Mockup",
-        title: "8K Candlestick Chart Display"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
-        type: "iPhone Mockup",
-        title: "OLED Candlestick Mobile Wallpaper"
+        type: "Mac/PC Preview",
+        title: "Scaling"
       }
     ],
-    downloadSize: "75 MB (ZIP Bundle)",
-    fileFormat: "PNG (8K & 4K UHD)",
+    downloadSize: "PNG Wallpaper",
+    fileFormat: "PNG Image",
     downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   },
   {
-    id: "jtg-ultimate-trader-ecosystem",
-    title: "Ultimate Trader Ecosystem Bundle",
-    tagline: "The master collection: All signature suites combined into one ultimate multi-device setup.",
+    id: "jtg-t03-i-lonely-candles",
+    assetFilename: "T03.I.png",
+    title: "Lonely Candles (iPhone)",
+    tagline: "Sleek Lonely Candles trading wallpaper formatted specifically for iPhone screens.",
     category: "FX & Charts",
-    productType: "Theme",
-    deviceType: "Complete Ecosystem Bundle",
-    priceNGN: 9800,
-    priceUSD: 12.60,
-    originalPriceNGN: 18000,
+    categories: ["FX & Charts", "Crypto & Web3"],
+    productType: "Wallpaper",
+    deviceType: "iPhone/Android",
+    priceNGN: 200,
+    priceUSD: 0.25,
     rating: 5.0,
-    reviewsCount: 340,
-    downloads: 2450,
-    isFeatured: true,
-    isBundle: true,
-    badgeText: "Mega Bundle (Save 60%)",
-    itemCount: "100+ Wallpapers + 250+ Icons + 25 Widgets + All Presets",
+    reviewsCount: 0,
+    downloads: 0,
+    isFeatured: false,
+    isBundle: false,
+    badgeText: "iPhone",
+    itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Includes ALL products: Bull FX, Satoshi Cyber, DeFi Alpha, Wealth Executive & Mindset Matrix",
-      "100+ Ultra HD Wallpapers for iPhone, Android, iPad, Mac & Windows (4K & 8K)",
-      "250+ Custom Handcrafted App Icons & Folder Icons",
-      "25 Custom Lock Screen & Home Screen Interactive Widgets",
-      "Lifetime Free Access to Future Theme Updates & Addons",
-      "1-on-1 Discord VIP Concierge Setup Assistance"
+      "Full-Resolution Lonely Candles iPhone Wallpaper (PNG)",
+      "Formatted for iPhone Lock & Home Screens",
+      "Personal Use License (Up to 5 Secure Downloads)"
     ],
-    deviceBadge: "All Devices (Master Pass)",
+    deviceBadge: "iPhone",
     previews: [
       {
         url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
-        type: "Ecosystem View",
-        title: "FX & Candlestick Suite"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=80",
-        type: "Ecosystem View",
-        title: "Obsidian Wealth Suite"
-      },
-      {
-        url: "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&w=1200&q=80",
-        type: "Ecosystem View",
-        title: "Satoshi Cyber Suite"
+        type: "iPhone Preview",
+        title: "Lonely Candles (iPhone)"
       }
     ],
-    downloadSize: "680 MB (Master ZIP Package)",
-    fileFormat: "PNG, SVG, ICNS, ICO, iOS Shortcuts, HEIC Dynamic",
+    downloadSize: "PNG Wallpaper",
+    fileFormat: "PNG Image",
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
+  },
+  {
+    id: "jtg-t04-a-space-traders",
+    assetFilename: "T04.A.png",
+    title: "Space Traders",
+    tagline: "Cosmic FX & crypto trader aesthetic wallpaper designed for Android displays.",
+    category: "FX & Charts",
+    categories: ["FX & Charts", "Crypto & Web3"],
+    productType: "Wallpaper",
+    deviceType: "iPhone/Android",
+    priceNGN: 200,
+    priceUSD: 0.25,
+    rating: 5.0,
+    reviewsCount: 0,
+    downloads: 0,
+    isFeatured: false,
+    isBundle: false,
+    badgeText: "Android",
+    itemCount: "1 High-Res Wallpaper (PNG)",
+    includedAssets: [
+      "Full-Resolution Space Traders Android Wallpaper (PNG)",
+      "Formatted for Android Lock & Home Screens",
+      "Personal Use License (Up to 5 Secure Downloads)"
+    ],
+    deviceBadge: "Android",
+    previews: [
+      {
+        url: "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&w=1200&q=80",
+        type: "Android Preview",
+        title: "Space Traders"
+      }
+    ],
+    downloadSize: "PNG Wallpaper",
+    fileFormat: "PNG Image",
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
+  },
+  {
+    id: "jtg-t05-a-lonely-candles",
+    assetFilename: "T05.A.png",
+    title: "Lonely Candles (Android)",
+    tagline: "Sleek Lonely Candles trading wallpaper formatted specifically for Android screens.",
+    category: "FX & Charts",
+    categories: ["FX & Charts", "Crypto & Web3"],
+    productType: "Wallpaper",
+    deviceType: "iPhone/Android",
+    priceNGN: 200,
+    priceUSD: 0.25,
+    rating: 5.0,
+    reviewsCount: 0,
+    downloads: 0,
+    isFeatured: false,
+    isBundle: false,
+    badgeText: "Android",
+    itemCount: "1 High-Res Wallpaper (PNG)",
+    includedAssets: [
+      "Full-Resolution Lonely Candles Android Wallpaper (PNG)",
+      "Formatted for Android Lock & Home Screens",
+      "Personal Use License (Up to 5 Secure Downloads)"
+    ],
+    deviceBadge: "Android",
+    previews: [
+      {
+        url: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80",
+        type: "Android Preview",
+        title: "Lonely Candles (Android)"
+      }
+    ],
+    downloadSize: "PNG Wallpaper",
+    fileFormat: "PNG Image",
+    downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
+  },
+  {
+    id: "jtg-t06-a-scaling",
+    assetFilename: "T06.A.png",
+    title: "Scaling (Android)",
+    tagline: "Clean scaling-focused trading wallpaper formatted specifically for Android screens.",
+    category: "FX & Charts",
+    categories: ["FX & Charts", "Crypto & Web3"],
+    productType: "Wallpaper",
+    deviceType: "iPhone/Android",
+    priceNGN: 200,
+    priceUSD: 0.25,
+    rating: 5.0,
+    reviewsCount: 0,
+    downloads: 0,
+    isFeatured: false,
+    isBundle: false,
+    badgeText: "Android",
+    itemCount: "1 High-Res Wallpaper (PNG)",
+    includedAssets: [
+      "Full-Resolution Scaling Android Wallpaper (PNG)",
+      "Formatted for Android Lock & Home Screens",
+      "Personal Use License (Up to 5 Secure Downloads)"
+    ],
+    deviceBadge: "Android",
+    previews: [
+      {
+        url: "https://images.unsplash.com/photo-1642543492481-44e81e3914a7?auto=format&fit=crop&w=1200&q=80",
+        type: "Android Preview",
+        title: "Scaling (Android)"
+      }
+    ],
+    downloadSize: "PNG Wallpaper",
+    fileFormat: "PNG Image",
     downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   }
 ];

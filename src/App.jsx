@@ -385,7 +385,10 @@ function MainStoreApp() {
         return false;
       }
     }
-    if (selectedCategory !== "All" && product.category !== selectedCategory) {
+    const productCategories = Array.isArray(product.categories)
+      ? product.categories
+      : [product.category];
+    if (selectedCategory !== "All" && !productCategories.includes(selectedCategory)) {
       return false;
     }
     if (selectedDevice !== "All" && product.deviceType !== selectedDevice) {

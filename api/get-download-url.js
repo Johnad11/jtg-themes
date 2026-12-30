@@ -44,6 +44,20 @@ function getAdminDb() {
 }
 
 const MAX_DOWNLOADS = 5;
+
+// Map product IDs to exact filenames in your private GitHub release (supports any extension)
+const ASSET_FILENAMES = {
+  "jtg-starter-pack-v1": "JTG.STARTER.PACK.01.zip",
+  "jtg-starter-pack-v2": "JTG.STARTER.PACK.02.zip",
+  "jtg-trader-dna": "JTG.TRADER.DNA.zip",
+  "jtg-t01-pc-lonely-candles": "T01.PC.png",
+  "jtg-t02-pc-scaling": "T02.PC.png",
+  "jtg-t03-i-lonely-candles": "T03.I.png",
+  "jtg-t04-a-space-traders": "T04.A.png",
+  "jtg-t05-a-lonely-candles": "T05.A.png",
+  "jtg-t06-a-scaling": "T06.A.png",
+};
+
 const ALLOWED_ORIGINS = [
   "https://themes.johnadtradersgroup.name.ng",
   "https://www.themes.johnadtradersgroup.name.ng",
@@ -89,10 +103,19 @@ async function getGitHubSignedAssetUrl(productId) {
   }
 
   const release = await releaseRes.json();
-  const expectedFilename = `${productId}.zip`.toLowerCase();
-  const asset = (release.assets || []).find(
-    (a) => a.name?.toLowerCase() === expectedFilename
-  );
+  const assets = release.assets || [];
+  const mappedFilename = ASSET_FILENAMES[productId];
+  const lowerId = productId.toLowerCase();
+
+  // Match exact mapped filename first; otherwise fall back to <productId>.zip or <productId>.<any-ext>
+  const asset = mappedFilename
+    ? assets.find((a) => a.name?.toLowerCase() === mappedFilename.toLowerCase())
+    : assets.find((a) => a.name?.toLowerCase() === `${lowerId}.zip`) ||
+      assets.find((a) => {
+        const name = (a.name || "").toLowerCase();
+        const dotIdx = name.lastIndexOf(".");
+        return dotIdx > 0 ? name.slice(0, dotIdx) === lowerId : name === lowerId;
+      });
 
   if (!asset) {
     const err = new Error(

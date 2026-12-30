@@ -18,7 +18,7 @@ import { sendThemeDeliveryEmail } from "./services/emailDeliveryService";
 import { fetchProductStats } from "./services/downloadService";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "./firebase";
-import { Sparkles, RefreshCw, Download, Star } from "lucide-react";
+import { Sparkles, RefreshCw, Download, Star, X } from "lucide-react";
 
 // Catalog Storefront View Component
 function CatalogStorefront({
@@ -192,6 +192,7 @@ function MainStoreApp() {
   const navigate = useNavigate();
   const { currentUser, needsUsername, addPurchasedProduct, refreshUserLibrary } = useAuth();
   const recoveryInFlightRef = useRef(false);
+  const [hasPendingPayment, setHasPendingPayment] = useState(() => Boolean(getPendingPayment()));
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
@@ -331,11 +332,15 @@ function MainStoreApp() {
   }, []);
 
   // Auto-recover payment if mobile browser refreshed while switching to a bank app
-  const checkPendingPaymentRecovery = useCallback(async () => {
+  const checkPendingPaymentRecovery = useCallback(async (manual = false) => {
     if (recoveryInFlightRef.current) return;
     const pending = getPendingPayment();
-    if (!pending?.reference || !pending?.items?.length) return;
+    if (!pending?.reference || !pending?.items?.length) {
+      setHasPendingPayment(false);
+      return;
+    }
 
+    setHasPendingPayment(true);
     recoveryInFlightRef.current = true;
     try {
       const res = await fetch("/api/record-order", {
@@ -355,6 +360,7 @@ function MainStoreApp() {
 
       if (res.ok && data.success) {
         clearPendingPayment(pending.reference);
+        setHasPendingPayment(false);
         const mainItem = pending.items[0];
         const fullProduct = PRODUCTS.find((p) => p.id === mainItem.id) || mainItem;
 
@@ -377,26 +383,46 @@ function MainStoreApp() {
         navigate(`/success?reference=${pending.reference}&product_id=${mainItem.id}&email=${encodeURIComponent(pending.email)}`);
       } else if (res.status === 402 && data.paymentStatus === "failed") {
         clearPendingPayment(pending.reference);
+        setHasPendingPayment(false);
+        if (manual) showToast("This payment did not go through on Paystack.");
+      } else if (manual) {
+        showToast("Still waiting on Paystack confirmation. Try again in a few seconds.");
       }
     } catch {
-      // Silently ignore network errors during background recovery
+      if (manual) showToast("Network error checking payment status.");
     } finally {
       recoveryInFlightRef.current = false;
     }
   }, [currentUser?.uid, currentUser?.username, navigate, refreshUserLibrary, showToast]);
 
   useEffect(() => {
-    checkPendingPaymentRecovery();
-    const onFocusOrVisible = () => {
+    checkPendingPaymentRecovery(false);
+    const onFocus = () => checkPendingPaymentRecovery(false);
+    const onVisibility = () => {
       if (document.visibilityState === "visible") {
-        checkPendingPaymentRecovery();
+        checkPendingPaymentRecovery(false);
       }
     };
-    window.addEventListener("focus", checkPendingPaymentRecovery);
-    document.addEventListener("visibilitychange", onFocusOrVisible);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    // Poll every 5s (up to 3 minutes) while a mobile bank-transfer checkout is pending
+    let attempts = 0;
+    const pollInterval = setInterval(() => {
+      attempts += 1;
+      if (attempts > 36) {
+        clearInterval(pollInterval);
+        return;
+      }
+      if (getPendingPayment()) {
+        checkPendingPaymentRecovery(false);
+      }
+    }, 5000);
+
     return () => {
-      window.removeEventListener("focus", checkPendingPaymentRecovery);
-      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearInterval(pollInterval);
     };
   }, [checkPendingPaymentRecovery]);
 
@@ -434,6 +460,7 @@ function MainStoreApp() {
       return;
     }
     showToast(`Initializing Checkout for ${product.title}...`);
+    setHasPendingPayment(true);
 
     triggerPaystackCheckout({
       email: buyerEmail,
@@ -469,12 +496,14 @@ function MainStoreApp() {
         // Save to user's permanent library & Firestore backend
         await addPurchasedProduct(orderInfo);
         clearPendingPayment(orderInfo.reference);
+        setHasPendingPayment(false);
 
         setQuickViewProduct(null);
         navigate(`/success?reference=${response.reference}&product_id=${product.id}&email=${encodeURIComponent(orderInfo.email)}`);
       },
       onClose: () => {
         showToast("Checkout window closed.");
+        checkPendingPaymentRecovery(false);
       },
       onError: (err) => {
         showToast(err?.message || "Unable to open checkout. Please try again.");
@@ -585,6 +614,7 @@ function MainStoreApp() {
     }
 
     showToast("Initializing Checkout for Cart items...");
+    setHasPendingPayment(true);
     triggerPaystackCheckout({
       email: buyerEmail,
       amountNGN,
@@ -607,9 +637,11 @@ function MainStoreApp() {
           promoCode
         });
         clearPendingPayment(response.reference);
+        setHasPendingPayment(false);
       },
       onClose: () => {
         showToast("Checkout window closed.");
+        checkPendingPaymentRecovery(false);
       },
       onError: (err) => {
         showToast(err?.message || "Unable to open checkout. Please try again.");
@@ -729,6 +761,38 @@ function MainStoreApp() {
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenLibrary={() => setIsLibraryOpen(true)}
       />
+
+      {/* Pending Payment Auto-Recovery Bar (helps mobile users returning from bank apps) */}
+      {hasPendingPayment && (
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#111633] border border-[#1BA657]/50 shadow-lg text-xs">
+            <div className="flex items-center gap-2.5 text-slate-200">
+              <RefreshCw className="w-4 h-4 text-[#1BA657] animate-spin shrink-0" />
+              <span>Already paid in your bank app? We're checking Paystack automatically.</span>
+            </div>
+            <div className="flex items-center gap-2 ml-auto">
+              <button
+                type="button"
+                onClick={() => checkPendingPaymentRecovery(true)}
+                className="px-3 py-1.5 rounded-lg glass-button-primary font-bold text-xs cursor-pointer"
+              >
+                Verify Payment Now
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearPendingPayment();
+                  setHasPendingPayment(false);
+                }}
+                title="Dismiss"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* React Router Views */}
       <Routes>

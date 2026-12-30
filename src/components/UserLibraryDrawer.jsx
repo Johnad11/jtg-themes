@@ -1,18 +1,22 @@
 import React, { useState } from "react";
 import {
   X, Download, Layers, LogOut, FileArchive,
-  Shield, AlertTriangle, Loader2, CheckCircle2, Star
+  Shield, AlertTriangle, Loader2, CheckCircle2, Star, Pencil
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getSecureDownloadUrl, submitProductRating, MAX_DOWNLOADS } from "../services/downloadService";
 
 export default function UserLibraryDrawer({ isOpen, onClose, onStatsUpdated }) {
-  const { currentUser, userLibrary, logout } = useAuth();
+  const { currentUser, userLibrary, logout, checkUsernameAvailability, claimUsername } = useAuth();
   const [downloadingId, setDownloadingId]   = useState(null);
   const [downloadErrors, setDownloadErrors] = useState({});
   const [downloadStats, setDownloadStats]   = useState({});
   const [ratingsById, setRatingsById]       = useState({});
   const [ratingBusyId, setRatingBusyId]     = useState(null);
+  const [editingUsername, setEditingUsername] = useState(false);
+  const [newUsername, setNewUsername]         = useState("");
+  const [usernameFeedback, setUsernameFeedback] = useState({ type: "", text: "" });
+  const [savingUsername, setSavingUsername]   = useState(false);
 
   if (!isOpen) return null;
 
@@ -82,6 +86,50 @@ export default function UserLibraryDrawer({ isOpen, onClose, onStatsUpdated }) {
     }
   };
 
+  const handleSaveUsername = async (e) => {
+    e.preventDefault();
+    const clean = newUsername.trim().toLowerCase().replace(/^@/, "");
+    if (!/^[a-z0-9_]{3,20}$/.test(clean)) {
+      setUsernameFeedback({
+        type: "error",
+        text: "Use 3–20 lowercase letters, numbers, or underscores.",
+      });
+      return;
+    }
+    if (clean === currentUser?.username) {
+      setEditingUsername(false);
+      setUsernameFeedback({ type: "", text: "" });
+      return;
+    }
+
+    setSavingUsername(true);
+    setUsernameFeedback({ type: "", text: "" });
+    try {
+      const check = await checkUsernameAvailability(clean);
+      if (!check.available) {
+        setUsernameFeedback({
+          type: "error",
+          text: check.error || `@${clean} is already taken across JTG.`,
+        });
+        setSavingUsername(false);
+        return;
+      }
+      await claimUsername(clean);
+      setEditingUsername(false);
+      setUsernameFeedback({
+        type: "success",
+        text: `Updated to @${clean} across JTG Ecosystem & Themes.`,
+      });
+    } catch (err) {
+      setUsernameFeedback({
+        type: "error",
+        text: err.message || "Could not update username.",
+      });
+    } finally {
+      setSavingUsername(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/70 backdrop-blur-sm animate-fadeIn">
       <div className="absolute inset-0" onClick={onClose} />
@@ -90,23 +138,64 @@ export default function UserLibraryDrawer({ isOpen, onClose, onStatsUpdated }) {
         <div className="w-screen max-w-md bg-[#0a0e29] border-l border-[rgba(22,44,153,0.35)] shadow-2xl flex flex-col justify-between">
 
           {/* ── Header ── */}
-          <div className="p-6 border-b border-[rgba(22,44,153,0.3)] bg-[#111633]/60 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <img
-                src={currentUser?.photoURL || currentUser?.avatar || "/logo.png"}
-                alt="Avatar"
-                className="w-10 h-10 rounded-full border border-[#1BA657] p-0.5 bg-[#0a0e29] object-cover"
-              />
-              <div>
-                <h2 className="text-sm font-extrabold text-white">
-                  {currentUser?.name || "My Account"}
-                </h2>
-                <p className="text-[11px] text-slate-400 font-mono">{currentUser?.email}</p>
+          <div className="p-6 border-b border-[rgba(22,44,153,0.3)] bg-[#111633]/60 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={currentUser?.photoURL || currentUser?.avatar || "/logo.png"}
+                  alt="Avatar"
+                  className="w-10 h-10 rounded-full border border-[#1BA657] p-0.5 bg-[#0a0e29] object-cover shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-extrabold text-white truncate">
+                      @{currentUser?.username || currentUser?.name || "account"}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewUsername(currentUser?.username || "");
+                        setUsernameFeedback({ type: "", text: "" });
+                        setEditingUsername((v) => !v);
+                      }}
+                      title="Change username across JTG Ecosystem"
+                      className="p-1 rounded-md text-slate-400 hover:text-[#1BA657] hover:bg-white/5 transition cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-400 font-mono truncate">{currentUser?.email}</p>
+                </div>
               </div>
+              <button onClick={onClose} className="p-2 rounded-full text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <button onClick={onClose} className="p-2 rounded-full text-slate-400 hover:text-white">
-              <X className="w-5 h-5" />
-            </button>
+
+            {editingUsername && (
+              <form onSubmit={handleSaveUsername} className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={newUsername}
+                  onChange={(e) => setNewUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
+                  maxLength={20}
+                  placeholder="new_username"
+                  className="flex-1 px-3 py-1.5 rounded-lg bg-[#0a0e29] border border-[#162c99]/50 text-xs text-white font-mono focus:outline-none focus:border-[#1BA657]"
+                />
+                <button
+                  type="submit"
+                  disabled={savingUsername}
+                  className="px-3 py-1.5 rounded-lg glass-button-primary text-xs font-bold disabled:opacity-50 cursor-pointer"
+                >
+                  {savingUsername ? "Saving..." : "Save"}
+                </button>
+              </form>
+            )}
+            {usernameFeedback.text && (
+              <p className={`text-[11px] ${usernameFeedback.type === "error" ? "text-rose-400" : "text-emerald-400"}`}>
+                {usernameFeedback.text}
+              </p>
+            )}
           </div>
 
           {/* ── Body ── */}

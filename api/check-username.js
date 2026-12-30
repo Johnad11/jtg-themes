@@ -1,10 +1,14 @@
 /**
- * JTG Themes — Unified Username Availability & Atomic Claim
+ * JTG Themes — Unified Username Sync & Uniqueness Across JTG Subsidiaries
  * Vercel Serverless Function: /api/check-username
  *
- * GET  ?username=john_fx  -> Checks `usernames/{username}` and `users` collection.
- * POST { uid, username, email, displayName } -> Atomically reserves `usernames/{username}`
- *      and attaches it to `users/{uid}` in Firestore (preserving existing JTG Journal / Ecosystem data).
+ * Rules:
+ * - One unique username per user across JTG Ecosystem, JTG Journal, and JTG Themes.
+ * - JTG Ecosystem username (`ecosystem.username` or top-level `username` on `users/{uid}`) is dominant.
+ * - If conflicting/duplicate usernames exist for the same `uid`, the JTG Ecosystem username is kept
+ *   and all other stale `usernames/*` or `themes.username` entries are deleted.
+ * - Changing username here syncs `users/{uid}.username` (and `ecosystem.username` if present) and
+ *   deletes old `usernames/*` reservations atomically.
  */
 
 import { initializeApp, getApps, cert } from "firebase-admin/app";
@@ -50,6 +54,28 @@ function isValidUsername(clean) {
   return /^[a-z0-9_]{3,20}$/.test(clean);
 }
 
+/**
+ * Check if `clean` is already owned by a DIFFERENT uid in `usernames`, `users.username`, or `users.ecosystem.username`.
+ */
+async function isUsernameTakenByOther(db, clean, selfUid = null) {
+  const [usernameDoc, usersSnap, ecoUsersSnap] = await Promise.all([
+    db.collection("usernames").doc(clean).get(),
+    db.collection("users").where("username", "==", clean).limit(2).get(),
+    db.collection("users").where("ecosystem.username", "==", clean).limit(2).get(),
+  ]);
+
+  if (usernameDoc.exists && usernameDoc.data()?.uid !== selfUid) {
+    return true;
+  }
+  if (usersSnap.docs.some((d) => d.id !== selfUid)) {
+    return true;
+  }
+  if (ecoUsersSnap.docs.some((d) => d.id !== selfUid)) {
+    return true;
+  }
+  return false;
+}
+
 export default async function handler(req, res) {
   const origin = req.headers.origin;
   if (
@@ -62,6 +88,7 @@ export default async function handler(req, res) {
   }
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Cache-Control", "no-store, max-age=0");
 
   if (req.method === "OPTIONS") return res.status(200).end();
 
@@ -70,13 +97,24 @@ export default async function handler(req, res) {
     if (checkUserUid) {
       try {
         const db = getAdminDb();
+        const userRef = db.collection("users").doc(checkUserUid);
         const [userSnap, claimedSnap] = await Promise.all([
-          db.collection("users").doc(checkUserUid).get(),
-          db.collection("usernames").where("uid", "==", checkUserUid).limit(1).get(),
+          userRef.get(),
+          db.collection("usernames").where("uid", "==", checkUserUid).get(),
         ]);
 
         const userData = userSnap.exists ? userSnap.data() : null;
-        const currentUsername = userData?.username || "";
+        const ecoUsername = sanitizeUsername(userData?.ecosystem?.username);
+        const topUsername = sanitizeUsername(userData?.username);
+        const themesUsername = sanitizeUsername(userData?.themes?.username);
+
+        // Dominant username priority: JTG Ecosystem -> top-level JTG Master username
+        const dominantRaw = ecoUsername || topUsername;
+        const dominantClean = isValidUsername(dominantRaw) ? dominantRaw : "";
+
+        const hasEcosystemData =
+          Boolean(ecoUsername) ||
+          (userData?.ecosystem && typeof userData.ecosystem === "object" && Object.keys(userData.ecosystem).length > 0);
         const hasJournalData =
           userData?.journal && typeof userData.journal === "object" && Object.keys(userData.journal).length > 0;
         const hasEducationData =
@@ -86,12 +124,59 @@ export default async function handler(req, res) {
 
         const alreadyConfirmed =
           Boolean(userData?.usernameConfirmed) ||
+          Boolean(ecoUsername) ||
           !claimedSnap.empty ||
-          (Boolean(currentUsername) && (hasJournalData || hasEducationData || hasAdvisoryData));
+          (Boolean(dominantClean) && (hasEcosystemData || hasJournalData || hasEducationData || hasAdvisoryData));
+
+        // Reconcile if dominant JTG Ecosystem username differs from themes/top-level or stale `usernames/*` docs exist
+        if (dominantClean && alreadyConfirmed) {
+          const staleDocs = claimedSnap.docs.filter((d) => d.id !== dominantClean);
+          const needsTopSync = topUsername !== dominantClean;
+          const hasSeparateThemesUsername = Boolean(themesUsername);
+          const needsConfirmFlag = !userData?.usernameConfirmed;
+          const hasDominantDoc = claimedSnap.docs.some((d) => d.id === dominantClean);
+
+          if (staleDocs.length > 0 || needsTopSync || hasSeparateThemesUsername || needsConfirmFlag || !hasDominantDoc) {
+            const batch = db.batch();
+
+            // Delete any duplicate/old username reservations for this uid
+            staleDocs.forEach((d) => batch.delete(d.ref));
+
+            // Ensure dominant username doc exists (only if not held by a different uid)
+            if (!hasDominantDoc) {
+              const domRef = db.collection("usernames").doc(dominantClean);
+              const domSnap = await domRef.get();
+              if (!domSnap.exists || domSnap.data()?.uid === checkUserUid) {
+                batch.set(
+                  domRef,
+                  {
+                    uid: checkUserUid,
+                    username: dominantClean,
+                    email: (userData?.email || "").toLowerCase(),
+                    updatedAt: FieldValue.serverTimestamp(),
+                  },
+                  { merge: true }
+                );
+              }
+            }
+
+            // Overwrite top-level username with dominant JTG Ecosystem username & delete any separate themes.username
+            const userPatch = {
+              username: dominantClean,
+              usernameConfirmed: true,
+            };
+            if (hasSeparateThemesUsername) {
+              userPatch["themes.username"] = FieldValue.delete();
+            }
+            batch.update(userRef, userPatch);
+
+            await batch.commit();
+          }
+        }
 
         return res.status(200).json({
           needsUsername: !alreadyConfirmed,
-          currentUsername,
+          currentUsername: dominantClean || topUsername || "",
         });
       } catch (err) {
         console.error("[JTG Check User Username Error]", err);
@@ -100,6 +185,7 @@ export default async function handler(req, res) {
     }
 
     const clean = sanitizeUsername(req.query?.username);
+    const selfUid = String(req.query?.uid || "").trim() || null;
 
     if (!isValidUsername(clean)) {
       return res.status(400).json({
@@ -110,23 +196,8 @@ export default async function handler(req, res) {
 
     try {
       const db = getAdminDb();
-
-      const usernameDoc = await db.collection("usernames").doc(clean).get();
-      if (usernameDoc.exists) {
-        return res.status(200).json({ available: false, username: clean });
-      }
-
-      const usersSnap = await db
-        .collection("users")
-        .where("username", "==", clean)
-        .limit(1)
-        .get();
-
-      if (!usersSnap.empty) {
-        return res.status(200).json({ available: false, username: clean });
-      }
-
-      return res.status(200).json({ available: true, username: clean });
+      const taken = await isUsernameTakenByOther(db, clean, selfUid);
+      return res.status(200).json({ available: !taken, username: clean });
     } catch (err) {
       console.error("[JTG Username Check Error]", err);
       return res.status(500).json({
@@ -154,8 +225,17 @@ export default async function handler(req, res) {
       const usernameRef = db.collection("usernames").doc(clean);
       const userRef = db.collection("users").doc(uid);
 
+      // Find all old username reservations owned by this uid so we can delete them atomically
+      const oldClaimedSnap = await db.collection("usernames").where("uid", "==", uid).get();
+
       await db.runTransaction(async (tx) => {
-        const usernameSnap = await tx.get(usernameRef);
+        const [usernameSnap, existingUsers, existingEcoUsers, userSnap] = await Promise.all([
+          tx.get(usernameRef),
+          tx.get(db.collection("users").where("username", "==", clean).limit(2)),
+          tx.get(db.collection("users").where("ecosystem.username", "==", clean).limit(2)),
+          tx.get(userRef),
+        ]);
+
         if (usernameSnap.exists && usernameSnap.data()?.uid !== uid) {
           const conflict = new Error(
             "That username is already taken across the JTG Ecosystem. Please choose another."
@@ -164,10 +244,10 @@ export default async function handler(req, res) {
           throw conflict;
         }
 
-        const existingUsers = await tx.get(
-          db.collection("users").where("username", "==", clean).limit(2)
-        );
-        const takenByOther = existingUsers.docs.some((d) => d.id !== uid);
+        const takenByOther =
+          existingUsers.docs.some((d) => d.id !== uid) ||
+          existingEcoUsers.docs.some((d) => d.id !== uid);
+
         if (takenByOther) {
           const conflict = new Error(
             "That username is already taken across the JTG Ecosystem. Please choose another."
@@ -176,7 +256,12 @@ export default async function handler(req, res) {
           throw conflict;
         }
 
-        const userSnap = await tx.get(userRef);
+        // Delete any old `usernames/*` reservations belonging to this uid
+        oldClaimedSnap.docs.forEach((docSnap) => {
+          if (docSnap.id !== clean) {
+            tx.delete(docSnap.ref);
+          }
+        });
 
         tx.set(
           usernameRef,
@@ -189,26 +274,45 @@ export default async function handler(req, res) {
           { merge: true }
         );
 
-        const baseUserUpdate = {
+        const existingData = userSnap.exists ? userSnap.data() : null;
+        const cleanEmail = (email || existingData?.email || "").trim().toLowerCase();
+
+        const userPatch = {
           uid,
           username: clean,
           usernameConfirmed: true,
-          displayName: displayName || clean,
-          email: (email || "").trim().toLowerCase(),
-          themes: {
-            lastVisitedAt: FieldValue.serverTimestamp(),
-          },
+          email: cleanEmail,
+          displayName: displayName || existingData?.displayName || clean,
+          "themes.lastVisitedAt": FieldValue.serverTimestamp(),
+          "themes.username": FieldValue.delete(),
         };
 
-        if (!userSnap.exists) {
-          baseUserUpdate.createdAt = FieldValue.serverTimestamp();
-          baseUserUpdate.journal = {};
-          baseUserUpdate.education = {};
-          baseUserUpdate.advisory = {};
-          baseUserUpdate.themes.purchasedThemes = [];
+        // Sync directly into JTG Ecosystem sub-object if it exists (or initialize for new themes signups)
+        if (existingData?.ecosystem && typeof existingData.ecosystem === "object") {
+          userPatch["ecosystem.username"] = clean;
         }
 
-        tx.set(userRef, baseUserUpdate, { merge: true });
+        if (!userSnap.exists) {
+          tx.set(userRef, {
+            uid,
+            username: clean,
+            usernameConfirmed: true,
+            createdOn: "jtg-themes",
+            displayName: displayName || clean,
+            email: cleanEmail,
+            createdAt: FieldValue.serverTimestamp(),
+            ecosystem: { username: clean },
+            journal: {},
+            education: {},
+            advisory: {},
+            themes: {
+              purchasedThemes: [],
+              lastVisitedAt: FieldValue.serverTimestamp(),
+            },
+          });
+        } else {
+          tx.update(userRef, userPatch);
+        }
       });
 
       return res.status(200).json({ success: true, username: clean });

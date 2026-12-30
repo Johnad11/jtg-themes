@@ -13,6 +13,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  onSnapshot,
   serverTimestamp,
   arrayUnion
 } from "firebase/firestore";
@@ -84,6 +85,26 @@ export function AuthProvider({ children }) {
       const data = await res.json();
       const missing = Boolean(data.needsUsername);
       setNeedsUsername(missing);
+
+      // Sync reconciled dominant JTG Ecosystem username into local state/storage
+      if (data.currentUsername) {
+        try {
+          localStorage.setItem(`jtg_username_${uid}`, data.currentUsername);
+        } catch {}
+        setCurrentUser((prev) => {
+          if (!prev || prev.uid !== uid || prev.username === data.currentUsername) return prev;
+          const updated = {
+            ...prev,
+            username: data.currentUsername,
+            name: data.currentUsername,
+          };
+          try {
+            localStorage.setItem("jtg_user_session", JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
+      }
+
       return missing;
     } catch {
       return false;
@@ -119,11 +140,12 @@ export function AuthProvider({ children }) {
       if (userDocSnap.exists()) {
         const firestoreData = userDocSnap.data();
         
-        // Extract real claimed username from Master JTG Firestore
-        if (firestoreData.username) {
-          resolvedUsername = firestoreData.username;
+        // Extract dominant username: JTG Ecosystem -> top-level Master JTG Firestore
+        const dominantUsername = firestoreData.ecosystem?.username || firestoreData.username;
+        if (dominantUsername) {
+          resolvedUsername = dominantUsername;
           try {
-            localStorage.setItem(`jtg_username_${firebaseUser.uid}`, firestoreData.username);
+            localStorage.setItem(`jtg_username_${firebaseUser.uid}`, dominantUsername);
           } catch {}
         }
 
@@ -202,9 +224,14 @@ export function AuthProvider({ children }) {
     return fallbackUser;
   }, [checkIfUserNeedsUsername]);
 
-  // Listen to Firebase auth changes & enforce 24-hour session expiration
+  // Listen to Firebase auth changes, real-time JTG Ecosystem user doc sync, & 24-hour session expiration
   useEffect(() => {
+    let unsubscribeUserDoc = () => {};
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      unsubscribeUserDoc();
+      unsubscribeUserDoc = () => {};
+
       if (firebaseUser) {
         if (isSessionExpired()) {
           clearSessionStorage();
@@ -238,6 +265,41 @@ export function AuthProvider({ children }) {
         } catch {}
 
         await fetchUserData(firebaseUser);
+
+        // Real-time listener on users/{uid} so username edits in JTG Ecosystem sync immediately
+        try {
+          const userDocRef = doc(db, "users", firebaseUser.uid);
+          unsubscribeUserDoc = onSnapshot(
+            userDocRef,
+            (snap) => {
+              if (!snap.exists()) return;
+              const data = snap.data() || {};
+              const dominant = (data.ecosystem?.username || data.username || "").trim().toLowerCase();
+              if (!dominant) return;
+
+              setCurrentUser((prev) => {
+                if (!prev || prev.uid !== firebaseUser.uid || prev.username === dominant) return prev;
+                const synced = {
+                  ...prev,
+                  username: dominant,
+                  name: dominant,
+                  displayName: data.displayName || dominant,
+                };
+                try {
+                  localStorage.setItem(`jtg_username_${firebaseUser.uid}`, dominant);
+                  localStorage.setItem("jtg_user_session", JSON.stringify(synced));
+                } catch {}
+                return synced;
+              });
+
+              // Reconcile if Ecosystem username differs from top-level/themes/usernames
+              if (data.ecosystem?.username && data.ecosystem.username !== data.username) {
+                checkIfUserNeedsUsername(firebaseUser.uid);
+              }
+            },
+            () => {}
+          );
+        } catch {}
       } else {
         clearSessionStorage();
         setCurrentUser(null);
@@ -260,10 +322,11 @@ export function AuthProvider({ children }) {
     document.addEventListener("visibilitychange", handleVisibilityCheck);
 
     return () => {
+      unsubscribeUserDoc();
       unsubscribe();
       document.removeEventListener("visibilitychange", handleVisibilityCheck);
     };
-  }, [fetchUserData]);
+  }, [fetchUserData, checkIfUserNeedsUsername]);
 
   // Check if a username is available across JTG Journal, Ecosystem & Themes
   const checkUsernameAvailability = async (rawUsername) => {
@@ -276,7 +339,8 @@ export function AuthProvider({ children }) {
       };
     }
 
-    const res = await fetch(`/api/check-username?username=${encodeURIComponent(clean)}`);
+    const uidParam = auth.currentUser?.uid ? `&uid=${encodeURIComponent(auth.currentUser.uid)}` : "";
+    const res = await fetch(`/api/check-username?username=${encodeURIComponent(clean)}${uidParam}`);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       return {
@@ -355,16 +419,20 @@ export function AuthProvider({ children }) {
     }
     const user = result.user;
 
-    // Check existing Firestore record for claimed username across JTG subsidiaries
+    // Check existing Firestore record for dominant JTG Ecosystem username
     let existingUsername = "";
     try {
       const userRef = doc(db, "users", user.uid);
       const userDocSnap = await getDoc(userRef);
-      if (userDocSnap.exists() && userDocSnap.data().username) {
-        existingUsername = userDocSnap.data().username;
-        try {
-          localStorage.setItem(`jtg_username_${user.uid}`, existingUsername);
-        } catch {}
+      if (userDocSnap.exists()) {
+        const d = userDocSnap.data();
+        const dominant = d.ecosystem?.username || d.username;
+        if (dominant) {
+          existingUsername = dominant;
+          try {
+            localStorage.setItem(`jtg_username_${user.uid}`, existingUsername);
+          } catch {}
+        }
       }
     } catch (err) {
       console.warn("Firestore user lookup notice:", err);
@@ -418,11 +486,15 @@ export function AuthProvider({ children }) {
     try {
       const userRef = doc(db, "users", user.uid);
       const userDocSnap = await getDoc(userRef);
-      if (userDocSnap.exists() && userDocSnap.data().username) {
-        resolvedUsername = userDocSnap.data().username;
-        try {
-          localStorage.setItem(`jtg_username_${user.uid}`, resolvedUsername);
-        } catch {}
+      if (userDocSnap.exists()) {
+        const d = userDocSnap.data();
+        const dominant = d.ecosystem?.username || d.username;
+        if (dominant) {
+          resolvedUsername = dominant;
+          try {
+            localStorage.setItem(`jtg_username_${user.uid}`, resolvedUsername);
+          } catch {}
+        }
       }
     } catch (err) {
       console.warn("Firestore profile lookup notice:", err);
@@ -501,9 +573,12 @@ export function AuthProvider({ children }) {
         await setDoc(userDocRef, {
           uid: user.uid,
           username: cleanUsername,
+          usernameConfirmed: true,
+          createdOn: "jtg-themes",
           displayName: name.trim() || cleanUsername,
           email: user.email?.toLowerCase(),
           createdAt: serverTimestamp(),
+          ecosystem: { username: cleanUsername },
           journal: {},
           education: {},
           themes: { purchasedThemes: [] },

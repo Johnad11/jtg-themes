@@ -69,7 +69,11 @@ const ALLOWED_ORIGINS = [
  * Resolve a private GitHub release asset to a short-lived signed download URL.
  */
 async function getGitHubSignedAssetUrl(productId) {
-  const repo = process.env.GITHUB_ASSETS_REPO?.trim();
+  const rawRepo = process.env.GITHUB_ASSETS_REPO?.trim() || "";
+  const repo = rawRepo
+    .replace(/^https?:\/\/github\.com\//i, "")
+    .replace(/\.git$/i, "")
+    .replace(/\/+$/, "");
   const token = process.env.GITHUB_ASSETS_TOKEN?.trim();
   const tag = process.env.GITHUB_ASSETS_TAG?.trim();
 
@@ -93,10 +97,13 @@ async function getGitHubSignedAssetUrl(productId) {
 
   const releaseRes = await fetch(releaseEndpoint, { headers: ghHeaders });
   if (!releaseRes.ok) {
+    const ghDetail = await releaseRes.json().catch(() => ({}));
+    console.error("[GitHub Release Error]", releaseRes.status, repo, tag || "latest", ghDetail.message);
+    const reason = ghDetail.message ? ` (${releaseRes.status}: ${ghDetail.message})` : ` (${releaseRes.status})`;
     const err = new Error(
       releaseRes.status === 404
-        ? "Assets release not found in GitHub repository."
-        : "Could not access private assets repository."
+        ? `Assets release not found in GitHub repository${reason}.`
+        : `Could not access private assets repository${reason}.`
     );
     err.statusCode = releaseRes.status === 404 ? 404 : 502;
     throw err;

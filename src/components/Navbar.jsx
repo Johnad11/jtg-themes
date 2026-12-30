@@ -46,7 +46,7 @@ export default function Navbar({
               <Search className="w-5 h-5 text-slate-400 ml-3.5" />
               <input
                 type="text"
-                placeholder="Search FX, Crypto, Finance themes..."
+                placeholder="Search wallpapers and themes..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => setIsSearchFocused(true)}

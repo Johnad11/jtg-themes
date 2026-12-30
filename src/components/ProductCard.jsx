@@ -87,8 +87,14 @@ export default function ProductCard({
         <div className="flex items-center justify-between text-xs text-slate-400">
           <div className="flex items-center gap-1 text-amber-400 font-semibold">
             <Star className="w-3.5 h-3.5 fill-amber-400" />
-            <span>{product.rating}</span>
-            <span className="text-slate-500 font-normal">({product.reviewsCount})</span>
+            {product.reviewsCount > 0 ? (
+              <>
+                <span>{product.rating}</span>
+                <span className="text-slate-500 font-normal">({product.reviewsCount})</span>
+              </>
+            ) : (
+              <span className="text-slate-400 font-medium">New</span>
+            )}
           </div>
           <div className="flex items-center gap-1 text-slate-400">
             <Download className="w-3 h-3 text-slate-500" />

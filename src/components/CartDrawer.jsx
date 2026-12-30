@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { X, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Zap, Tag } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -17,6 +17,13 @@ export default function CartDrawer({
   const [promoMessage, setPromoMessage] = useState("");
   const [email, setEmail] = useState(currentUser?.email || "");
   const [emailError, setEmailError] = useState("");
+
+  useEffect(() => {
+    if (currentUser?.email) {
+      setEmail(currentUser.email);
+      setEmailError("");
+    }
+  }, [currentUser?.email]);
 
   if (!isOpen) return null;
 
@@ -45,15 +52,15 @@ export default function CartDrawer({
     } else if (code === "JTG10" || code === "BULL10") {
       setAppliedPromo(code);
       setDiscountPercent(10);
-      setPromoMessage("10% Alpha Trader Discount Applied!");
+      setPromoMessage("10% discount applied.");
     } else if (code === "VIP20") {
       setAppliedPromo(code);
       setDiscountPercent(20);
-      setPromoMessage("20% VIP Executive Discount Applied!");
+      setPromoMessage("20% discount applied.");
     } else {
       setAppliedPromo("");
       setDiscountPercent(0);
-      setPromoMessage("Invalid promo code. Try 'NEWYEAR', 'JTG10', or 'VIP20'.");
+      setPromoMessage("Invalid promo code.");
     }
   };
 
@@ -77,13 +84,19 @@ export default function CartDrawer({
 
   const handlePaystackCheckout = (e) => {
     e.preventDefault();
-    if (!email || !email.includes("@")) {
-      setEmailError("Please enter a valid email for download delivery.");
+    if (!currentUser?.email) {
+      setEmailError("");
+      onCheckoutCart({
+        email: "",
+        amountNGN: finalNGN,
+        items: cartItems,
+        promoCode: isNewYearActive ? "NEWYEAR" : appliedPromo
+      });
       return;
     }
     setEmailError("");
     onCheckoutCart({
-      email,
+      email: currentUser.email,
       amountNGN: finalNGN,
       items: cartItems,
       promoCode: isNewYearActive ? "NEWYEAR" : appliedPromo
@@ -101,7 +114,7 @@ export default function CartDrawer({
           <div className="p-6 border-b border-[rgba(22,44,153,0.3)] bg-[#111633]/60 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ShoppingBag className="w-5 h-5 text-[#1BA657]" />
-              <h2 className="text-lg font-extrabold text-white">Your Shopping Cart</h2>
+              <h2 className="text-lg font-extrabold text-white">Your Cart</h2>
               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#1BA657]/20 text-[#1BA657]">
                 {cartItems.length}
               </span>
@@ -118,12 +131,12 @@ export default function CartDrawer({
                 <div className="w-16 h-16 rounded-full bg-[#111633] flex items-center justify-center border border-slate-700">
                   <ShoppingBag className="w-8 h-8 text-slate-500" />
                 </div>
-                <p className="text-slate-400 text-sm">Your cart is currently empty.</p>
+                <p className="text-slate-400 text-sm">Your cart is empty.</p>
                 <button
                   onClick={onClose}
                   className="px-4 py-2 rounded-xl glass-button-primary font-bold text-xs"
                 >
-                  Browse Theme Catalog
+                  Browse Store
                 </button>
               </div>
             ) : (
@@ -211,16 +224,20 @@ export default function CartDrawer({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Delivery Email:
+                  JTG Account Delivery Email:
                 </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="trader@domain.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0a0e29] border border-[#162c99]/50 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
-                />
+                {currentUser?.email ? (
+                  <input
+                    type="email"
+                    readOnly
+                    value={currentUser.email}
+                    className="w-full px-3 py-2 rounded-xl bg-[#0a0e29] border border-[#1BA657]/50 text-xs text-emerald-300 font-mono focus:outline-none cursor-not-allowed"
+                  />
+                ) : (
+                  <p className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 leading-relaxed">
+                    Sign in with your unified JTG account (same email as JTG Journal & Ecosystem) to complete checkout and save this purchase to your Library.
+                  </p>
+                )}
                 {emailError && <p className="text-xs text-rose-400 mt-1">{emailError}</p>}
               </div>
 
@@ -229,12 +246,16 @@ export default function CartDrawer({
                 className="w-full py-3.5 rounded-xl glass-button-primary font-bold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
               >
                 <Zap className="w-4 h-4 fill-white" />
-                {finalNGN === 0 ? "Claim Free Bundle" : "Checkout Now"}
+                {!currentUser?.email
+                  ? "Sign In to Checkout"
+                  : finalNGN === 0
+                  ? "Claim Free Bundle"
+                  : "Checkout Now"}
               </button>
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1BA657]" />
-                <span>Instant Digital Delivery • 256-Bit SSL Encrypted</span>
+                <span>Secure Paystack checkout • Instant download</span>
               </div>
             </form>
           )}

@@ -1,5 +1,5 @@
 import React from "react";
-import { CATEGORIES, DEVICE_TYPES, ASSET_TYPES } from "../data/themesData";
+import { CATEGORIES_BY_TYPE, DEVICE_TYPES, ASSET_TYPES } from "../data/themesData";
 import { SlidersHorizontal, Smartphone, Monitor, Layers, RefreshCw, Image, Palette } from "lucide-react";
 
 export default function FilterBar({
@@ -33,6 +33,16 @@ export default function FilterBar({
     }
   };
 
+  const activeCategories = CATEGORIES_BY_TYPE[selectedType] || CATEGORIES_BY_TYPE.All;
+
+  const handleSelectType = (type) => {
+    setSelectedType(type);
+    const allowed = CATEGORIES_BY_TYPE[type] || CATEGORIES_BY_TYPE.All;
+    if (!allowed.includes(selectedCategory)) {
+      setSelectedCategory("All");
+    }
+  };
+
   return (
     <div className="w-full space-y-4 mb-8">
       {/* Top Filter Bar: Asset Type Toggle (All | Wallpapers | Themes) */}
@@ -43,7 +53,7 @@ export default function FilterBar({
             return (
               <button
                 key={type}
-                onClick={() => setSelectedType(type)}
+                onClick={() => handleSelectType(type)}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
                   isActive
                     ? "bg-[#1BA657] text-white shadow-[0_0_15px_rgba(27,166,87,0.4)]"
@@ -68,7 +78,7 @@ export default function FilterBar({
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1 flex items-center gap-1.5 shrink-0">
           <SlidersHorizontal className="w-3.5 h-3.5 text-[#1BA657]" /> Category:
         </span>
-        {CATEGORIES.map((cat) => {
+        {activeCategories.map((cat) => {
           const isActive = selectedCategory === cat;
           return (
             <button

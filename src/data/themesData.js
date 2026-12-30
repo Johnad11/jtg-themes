@@ -1,11 +1,33 @@
 export const CATEGORIES = [
   "All",
-  "FX & Charts",
-  "Crypto & Web3",
-  "Finance & Wealth",
-  "Minimalist",
+  "FX & Crypto",
+  "Finance",
+  "Live Wallpapers",
   "Motivations"
 ];
+
+export const CATEGORIES_BY_TYPE = {
+  All: [
+    "All",
+    "FX & Crypto",
+    "Finance",
+    "Live Wallpapers",
+    "Motivations"
+  ],
+  Wallpapers: [
+    "All",
+    "FX & Crypto",
+    "Finance",
+    "Live Wallpapers",
+    "Motivations"
+  ],
+  Themes: [
+    "All",
+    "FX & Crypto",
+    "Finance",
+    "Motivations"
+  ]
+};
 
 export const DEVICE_TYPES = [
   "All",
@@ -26,9 +48,10 @@ export const PRODUCTS = [
     id: "jtg-starter-pack-v1",
     assetFilename: "JTG.STARTER.PACK.01.zip",
     title: "JTG STARTER PACK V1",
-    tagline: "Essential handcrafted JTG trading theme bundle for your daily setup.",
-    category: "FX & Charts",
-    productType: "Theme",
+    tagline: "Live wallpaper starter pack for your everyday setup.",
+    category: "Live Wallpapers",
+    categories: ["Live Wallpapers", "FX & Crypto"],
+    productType: "Wallpaper",
     deviceType: "Complete Ecosystem Bundle",
     priceNGN: 1500,
     priceUSD: 1.95,
@@ -37,12 +60,12 @@ export const PRODUCTS = [
     downloads: 0,
     isFeatured: true,
     isBundle: true,
-    badgeText: "Starter Pack",
-    itemCount: "Theme Bundle (ZIP)",
+    badgeText: "Live Wallpaper",
+    itemCount: "Live Wallpaper Bundle (ZIP)",
     includedAssets: [
-      "Handcrafted JTG Starter Pack V1 Theme Collection",
-      "Optimized for Mobile, Tablet & Desktop Displays",
-      "Personal Use License (Up to 5 Secure Downloads)"
+      "JTG Starter Pack V1 live wallpaper files",
+      "Sized for phone, tablet, and desktop",
+      "Personal use license (up to 5 downloads)"
     ],
     deviceBadge: "Bundle",
     previews: [
@@ -60,12 +83,12 @@ export const PRODUCTS = [
     id: "jtg-starter-pack-v2",
     assetFilename: "JTG.STARTER.PACK.02.zip",
     title: "JTG STARTER PACK V2",
-    tagline: "The second edition JTG wallpaper bundle with fresh sleek trading visuals.",
-    category: "FX & Charts",
+    tagline: "Second edition JTG wallpaper bundle with clean trading visuals.",
+    category: "FX & Crypto",
     productType: "Wallpaper",
     deviceType: "Complete Ecosystem Bundle",
-    priceNGN: 500,
-    priceUSD: 0.65,
+    priceNGN: 1000,
+    priceUSD: 1.30,
     rating: 5.0,
     reviewsCount: 0,
     downloads: 0,
@@ -74,9 +97,9 @@ export const PRODUCTS = [
     badgeText: "New Release",
     itemCount: "Wallpaper Bundle (ZIP)",
     includedAssets: [
-      "Handcrafted JTG Starter Pack V2 Wallpaper Collection",
-      "Optimized for Mobile, Tablet & Desktop Displays",
-      "Personal Use License (Up to 5 Secure Downloads)"
+      "JTG Starter Pack V2 wallpaper files",
+      "Sized for phone, tablet, and desktop",
+      "Personal use license (up to 5 downloads)"
     ],
     deviceBadge: "Bundle",
     previews: [
@@ -94,7 +117,7 @@ export const PRODUCTS = [
     id: "jtg-trader-dna",
     assetFilename: "JTG.TRADER.DNA.zip",
     title: "Trader DNA",
-    tagline: "Built for disciplined traders — signature Trader DNA wallpaper bundle.",
+    tagline: "Original Trader DNA wallpaper bundle for disciplined traders.",
     category: "Motivations",
     productType: "Wallpaper",
     deviceType: "Complete Ecosystem Bundle",
@@ -108,9 +131,9 @@ export const PRODUCTS = [
     badgeText: "Signature Pack",
     itemCount: "Wallpaper Bundle (ZIP)",
     includedAssets: [
-      "Complete Trader DNA Wallpaper Collection",
-      "Optimized for Mobile, Tablet & Desktop Displays",
-      "Personal Use License (Up to 5 Secure Downloads)"
+      "Trader DNA wallpaper pack",
+      "Sized for phone, tablet, and desktop",
+      "Personal use license (up to 5 downloads)"
     ],
     deviceBadge: "Bundle",
     previews: [
@@ -128,9 +151,9 @@ export const PRODUCTS = [
     id: "jtg-t01-pc-lonely-candles",
     assetFilename: "T01.PC.png",
     title: "Bull vs Bear",
-    tagline: "Minimalist dark trading candlestick wallpaper built for desktop & laptop screens.",
-    category: "FX & Charts",
-    categories: ["FX & Charts", "Crypto & Web3"],
+    tagline: "Dark candlestick wallpaper made for desktop and laptop screens.",
+    category: "FX & Crypto",
+    categories: ["FX & Crypto"],
     productType: "Wallpaper",
     deviceType: "Mac/PC",
     priceNGN: 250,
@@ -143,9 +166,9 @@ export const PRODUCTS = [
     badgeText: "Mac/PC",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Bull vs Bear Desktop Wallpaper (PNG)",
-      "Optimized for Mac & Windows Displays",
-      "Personal Use License (Up to 5 Secure Downloads)"
+      "Full-resolution Bull vs Bear desktop wallpaper (PNG)",
+      "Sized for Mac and Windows displays",
+      "Personal use license (up to 5 downloads)"
     ],
     deviceBadge: "Mac/PC",
     previews: [
@@ -163,9 +186,9 @@ export const PRODUCTS = [
     id: "jtg-t02-pc-scaling",
     assetFilename: "T02.PC.png",
     title: "Start Scaling",
-    tagline: "Clean scaling-focused trading aesthetic wallpaper crafted for Mac & PC.",
-    category: "FX & Charts",
-    categories: ["FX & Charts", "Crypto & Web3"],
+    tagline: "Start Scaling trading wallpaper made for Mac and Windows.",
+    category: "FX & Crypto",
+    categories: ["FX & Crypto"],
     productType: "Wallpaper",
     deviceType: "Mac/PC",
     priceNGN: 250,
@@ -178,9 +201,9 @@ export const PRODUCTS = [
     badgeText: "Mac/PC",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Start Scaling Desktop Wallpaper (PNG)",
-      "Optimized for Mac & Windows Displays",
-      "Personal Use License (Up to 5 Secure Downloads)"
+      "Full-resolution Start Scaling desktop wallpaper (PNG)",
+      "Sized for Mac and Windows displays",
+      "Personal use license (up to 5 downloads)"
     ],
     deviceBadge: "Mac/PC",
     previews: [
@@ -198,9 +221,9 @@ export const PRODUCTS = [
     id: "jtg-t03-i-lonely-candles",
     assetFilename: "T03.I.png",
     title: "Bull vs Bear (iPhone)",
-    tagline: "Sleek Bull vs Bear trading wallpaper formatted specifically for iPhone screens.",
-    category: "FX & Charts",
-    categories: ["FX & Charts", "Crypto & Web3"],
+    tagline: "Dark Bull vs Bear wallpaper sized for iPhone lock and home screens.",
+    category: "FX & Crypto",
+    categories: ["FX & Crypto"],
     productType: "Wallpaper",
     deviceType: "iPhone/Android",
     priceNGN: 200,
@@ -213,9 +236,9 @@ export const PRODUCTS = [
     badgeText: "iPhone",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Bull vs Bear iPhone Wallpaper (PNG)",
-      "Formatted for iPhone Lock & Home Screens",
-      "Personal Use License (Up to 5 Secure Downloads)"
+      "Full-resolution Bull vs Bear iPhone wallpaper (PNG)",
+      "Sized for iPhone lock and home screens",
+      "Personal use license (up to 5 downloads)"
     ],
     deviceBadge: "iPhone",
     previews: [
@@ -233,9 +256,9 @@ export const PRODUCTS = [
     id: "jtg-t04-a-space-traders",
     assetFilename: "T04.A.png",
     title: "The Climb",
-    tagline: "Minimalist trader mindset wallpaper designed for Android displays.",
-    category: "FX & Charts",
-    categories: ["FX & Charts", "Crypto & Web3"],
+    tagline: "The Climb wallpaper sized for Android lock and home screens.",
+    category: "FX & Crypto",
+    categories: ["FX & Crypto"],
     productType: "Wallpaper",
     deviceType: "iPhone/Android",
     priceNGN: 200,
@@ -248,9 +271,9 @@ export const PRODUCTS = [
     badgeText: "Android",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution The Climb Android Wallpaper (PNG)",
-      "Formatted for Android Lock & Home Screens",
-      "Personal Use License (Up to 5 Secure Downloads)"
+      "Full-resolution The Climb Android wallpaper (PNG)",
+      "Sized for Android lock and home screens",
+      "Personal use license (up to 5 downloads)"
     ],
     deviceBadge: "Android",
     previews: [
@@ -268,9 +291,9 @@ export const PRODUCTS = [
     id: "jtg-t05-a-lonely-candles",
     assetFilename: "T05.A.png",
     title: "Bull vs Bear (Android)",
-    tagline: "Sleek Bull vs Bear trading wallpaper formatted specifically for Android screens.",
-    category: "FX & Charts",
-    categories: ["FX & Charts", "Crypto & Web3"],
+    tagline: "Dark Bull vs Bear wallpaper sized for Android lock and home screens.",
+    category: "FX & Crypto",
+    categories: ["FX & Crypto"],
     productType: "Wallpaper",
     deviceType: "iPhone/Android",
     priceNGN: 200,
@@ -283,9 +306,9 @@ export const PRODUCTS = [
     badgeText: "Android",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Bull vs Bear Android Wallpaper (PNG)",
-      "Formatted for Android Lock & Home Screens",
-      "Personal Use License (Up to 5 Secure Downloads)"
+      "Full-resolution Bull vs Bear Android wallpaper (PNG)",
+      "Sized for Android lock and home screens",
+      "Personal use license (up to 5 downloads)"
     ],
     deviceBadge: "Android",
     previews: [
@@ -303,9 +326,9 @@ export const PRODUCTS = [
     id: "jtg-t06-a-scaling",
     assetFilename: "T06.A.png",
     title: "Start Scaling (Android)",
-    tagline: "Clean scaling-focused trading wallpaper formatted specifically for Android screens.",
-    category: "FX & Charts",
-    categories: ["FX & Charts", "Crypto & Web3"],
+    tagline: "Start Scaling wallpaper sized for Android lock and home screens.",
+    category: "FX & Crypto",
+    categories: ["FX & Crypto"],
     productType: "Wallpaper",
     deviceType: "iPhone/Android",
     priceNGN: 200,
@@ -318,9 +341,9 @@ export const PRODUCTS = [
     badgeText: "Android",
     itemCount: "1 High-Res Wallpaper (PNG)",
     includedAssets: [
-      "Full-Resolution Start Scaling Android Wallpaper (PNG)",
-      "Formatted for Android Lock & Home Screens",
-      "Personal Use License (Up to 5 Secure Downloads)"
+      "Full-resolution Start Scaling Android wallpaper (PNG)",
+      "Sized for Android lock and home screens",
+      "Personal use license (up to 5 downloads)"
     ],
     deviceBadge: "Android",
     previews: [

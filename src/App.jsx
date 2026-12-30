@@ -15,11 +15,15 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PRODUCTS } from "./data/themesData";
 import { triggerPaystackCheckout } from "./services/paystackService";
 import { sendThemeDeliveryEmail } from "./services/emailDeliveryService";
-import { Sparkles, RefreshCw } from "lucide-react";
+import { fetchProductStats } from "./services/downloadService";
+import { collection, onSnapshot } from "firebase/firestore";
+import { db } from "./firebase";
+import { Sparkles, RefreshCw, Download, Star } from "lucide-react";
 
 // Catalog Storefront View Component
 function CatalogStorefront({
   currentUser,
+  storeSummary,
   selectedType,
   setSelectedType,
   selectedCategory,
@@ -46,16 +50,41 @@ function CatalogStorefront({
       {/* Sleek Compact Welcome Card */}
       <section className="relative rounded-2xl p-6 sm:p-7 glass-panel border border-[rgba(22,44,153,0.35)] overflow-hidden shadow-lg">
         <div className="absolute top-0 right-0 w-64 h-64 bg-glow-orb-1 opacity-40 pointer-events-none" />
-        <div className="relative z-10 space-y-1.5">
-          <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2 flex-wrap">
-            <span>WELCOME</span>
-            <span className="bg-gradient-to-r from-[#1BA657] via-emerald-400 to-[#FFB800] bg-clip-text text-transparent">
-              {usernameDisplay}
-            </span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-            Elevate your gadgets with sleek, handcrafted wallpapers and themes from Johnad Traders Group
-          </p>
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1.5">
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2 flex-wrap">
+              <span>WELCOME</span>
+              <span className="bg-gradient-to-r from-[#1BA657] via-emerald-400 to-[#FFB800] bg-clip-text text-transparent">
+                {usernameDisplay}
+              </span>
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+              Original wallpapers and theme packs for your phone, tablet, and desktop — by Johnad Traders Group.
+            </p>
+          </div>
+
+          {(storeSummary?.totalDownloads > 0 || storeSummary?.totalReviews > 0) && (
+            <div className="flex items-center gap-3 shrink-0">
+              {storeSummary.totalDownloads > 0 && (
+                <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(22,44,153,0.4)] flex items-center gap-2">
+                  <Download className="w-3.5 h-3.5 text-[#1BA657]" />
+                  <div className="text-xs">
+                    <span className="font-extrabold text-white">{storeSummary.totalDownloads.toLocaleString()}</span>
+                    <span className="text-slate-400 ml-1">downloads</span>
+                  </div>
+                </div>
+              )}
+              {storeSummary.totalReviews > 0 && (
+                <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(22,44,153,0.4)] flex items-center gap-2">
+                  <Star className="w-3.5 h-3.5 fill-[#FFB800] text-[#FFB800]" />
+                  <div className="text-xs">
+                    <span className="font-extrabold text-white">{storeSummary.overallRating}</span>
+                    <span className="text-slate-400 ml-1">({storeSummary.totalReviews})</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -79,15 +108,15 @@ function CatalogStorefront({
           <div className="w-16 h-16 rounded-full bg-[#111633] flex items-center justify-center border border-slate-700">
             <RefreshCw className="w-8 h-8 text-amber-400 animate-spin" />
           </div>
-          <h3 className="text-lg font-bold text-white">No Matching Themes Found</h3>
+          <h3 className="text-lg font-bold text-white">No Results Found</h3>
           <p className="text-sm text-slate-400 max-w-sm">
-            No products match your active search or filter selection. Try adjusting your category or device filter.
+            Nothing matches your current search or filters. Try clearing a filter or searching for something else.
           </p>
           <button
             onClick={handleResetFilters}
             className="px-5 py-2.5 rounded-xl glass-button-primary font-bold text-xs cursor-pointer"
           >
-            Reset All Filters
+            Clear Filters
           </button>
         </div>
       ) : (
@@ -108,19 +137,20 @@ function CatalogStorefront({
 }
 
 // Order Success Page Wrapper
-function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail }) {
+function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail, onStatsUpdated }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { currentUser, addPurchasedProduct } = useAuth();
 
   const [fallbackRef] = useState(() => `TRX-JTG-${Math.floor(100000 + Math.random() * 900000)}`);
-  const reference = searchParams.get("reference") || fallbackRef;
+  const urlReference = searchParams.get("reference");
+  const reference = urlReference || fallbackRef;
   const productId = searchParams.get("product_id");
   const matchedProduct = useMemo(
     () => PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0],
     [productId]
   );
-  const email = searchParams.get("email") || currentUser?.email || "trader@jtgthemes.com";
+  const email = searchParams.get("email") || currentUser?.email || "";
 
   const orderData = useMemo(() => ({
     reference,
@@ -129,6 +159,7 @@ function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail }) {
   }), [reference, matchedProduct, email]);
 
   useEffect(() => {
+    if (!urlReference || !email) return;
     // Prevent duplicate dispatch if checkout already recorded this reference
     const dispatchKey = `jtg_dispatched_${reference}`;
     try {
@@ -145,20 +176,21 @@ function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail }) {
     });
     setActiveDeliveredEmail(emailResult);
     addPurchasedProduct(orderData);
-  }, [orderData, matchedProduct, email, reference, setActiveDeliveredEmail, addPurchasedProduct]);
+  }, [urlReference, orderData, matchedProduct, email, reference, setActiveDeliveredEmail, addPurchasedProduct]);
 
   return (
     <SuccessView
       orderData={orderData}
       onReturnToStore={() => navigate("/")}
       onOpenEmailPreview={onOpenEmailPreview}
+      onStatsUpdated={onStatsUpdated}
     />
   );
 }
 
 function MainStoreApp() {
   const navigate = useNavigate();
-  const { currentUser, addPurchasedProduct } = useAuth();
+  const { currentUser, needsUsername, addPurchasedProduct } = useAuth();
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
@@ -179,6 +211,103 @@ function MainStoreApp() {
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [activeDeliveredEmail, setActiveDeliveredEmail] = useState(null);
   const [pendingCheckout, setPendingCheckout] = useState(null);
+  const [authResumeCheckout, setAuthResumeCheckout] = useState(null);
+  const [productStats, setProductStats] = useState({});
+
+  const refreshProductStats = async () => {
+    const { stats } = await fetchProductStats();
+    if (stats && typeof stats === "object") {
+      setProductStats(stats);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    // Initial fetch from API (works even if client Firestore rules restrict reads)
+    fetchProductStats().then(({ stats }) => {
+      if (active && stats && typeof stats === "object") {
+        setProductStats(stats);
+      }
+    });
+
+    // Real-time Firestore listener so ratings & downloads sync live across all devices/users
+    let unsubscribeSnapshot = () => {};
+    try {
+      unsubscribeSnapshot = onSnapshot(
+        collection(db, "productStats"),
+        (snapshot) => {
+          if (!active) return;
+          const nextStats = {};
+          snapshot.forEach((docSnap) => {
+            if (docSnap.id === "_summary") return;
+            const d = docSnap.data() || {};
+            const reviewsCount = Number(d.reviewsCount || 0);
+            const ratingSum = Number(d.ratingSum || 0);
+            nextStats[docSnap.id] = {
+              downloads: Number(d.downloads || 0),
+              reviewsCount,
+              rating: reviewsCount > 0 ? Number((ratingSum / reviewsCount).toFixed(1)) : 0,
+            };
+          });
+          if (Object.keys(nextStats).length > 0) {
+            setProductStats(nextStats);
+          }
+        },
+        () => {
+          // Silently rely on API polling/refresh if client rules restrict direct collection reads
+        }
+      );
+    } catch {}
+
+    const handleVisibilityRefresh = () => {
+      if (document.visibilityState === "visible") {
+        fetchProductStats().then(({ stats }) => {
+          if (active && stats && typeof stats === "object") {
+            setProductStats(stats);
+          }
+        });
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityRefresh);
+
+    return () => {
+      active = false;
+      unsubscribeSnapshot();
+      document.removeEventListener("visibilitychange", handleVisibilityRefresh);
+    };
+  }, []);
+
+  const productsWithStats = useMemo(() => {
+    return PRODUCTS.map((p) => {
+      const live = productStats[p.id];
+      if (!live) return p;
+      return {
+        ...p,
+        downloads: typeof live.downloads === "number" ? live.downloads : p.downloads,
+        reviewsCount: typeof live.reviewsCount === "number" ? live.reviewsCount : p.reviewsCount,
+        rating: live.reviewsCount > 0 ? live.rating : p.rating,
+      };
+    });
+  }, [productStats]);
+
+  const storeSummary = useMemo(() => {
+    let totalDownloads = 0;
+    let totalReviews = 0;
+    let weightedSum = 0;
+    productsWithStats.forEach((p) => {
+      totalDownloads += Number(p.downloads || 0);
+      totalReviews += Number(p.reviewsCount || 0);
+      if (p.reviewsCount > 0) {
+        weightedSum += Number(p.rating || 0) * Number(p.reviewsCount || 0);
+      }
+    });
+    return {
+      totalDownloads,
+      totalReviews,
+      overallRating: totalReviews > 0 ? Number((weightedSum / totalReviews).toFixed(1)) : 0,
+    };
+  }, [productsWithStats]);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -224,9 +353,15 @@ function MainStoreApp() {
     navigate("/");
   };
 
-  // Execute Single Product Paystack Checkout (after License Gate acceptance)
+  // Execute Single Product Paystack Checkout (after Auth + License Gate acceptance)
   const executeBuyNow = (product, customEmail, licenseAcceptedAt) => {
-    const buyerEmail = customEmail || currentUser?.email || "trader@jtgthemes.com";
+    const buyerEmail = currentUser?.email || customEmail;
+    if (!buyerEmail) {
+      setAuthResumeCheckout({ type: "single", product, displayProduct: product });
+      setIsAuthOpen(true);
+      showToast("Please sign in with your JTG account to buy.");
+      return;
+    }
     showToast(`Initializing Checkout for ${product.title}...`);
 
     triggerPaystackCheckout({
@@ -234,7 +369,7 @@ function MainStoreApp() {
       amountNGN: product.priceNGN,
       product,
       onSuccess: async (response) => {
-        showToast("Payment verified! Digital theme dispatched to email...");
+        showToast("Payment confirmed! Preparing your download...");
 
         const orderInfo = {
           reference: response.reference,
@@ -264,16 +399,30 @@ function MainStoreApp() {
       },
       onClose: () => {
         showToast("Checkout window closed.");
+      },
+      onError: (err) => {
+        showToast(err?.message || "Unable to open checkout. Please try again.");
       }
     });
   };
 
-  // Direct Buy Handler — opens License Agreement Gate first
-  const handleBuyNow = (product, customEmail) => {
+  // Direct Buy Handler — requires unified JTG Sign In, then opens License Agreement Gate
+  const handleBuyNow = (product) => {
+    if (!currentUser?.email) {
+      setQuickViewProduct(null);
+      setAuthResumeCheckout({
+        type: "single",
+        product,
+        displayProduct: product
+      });
+      setIsAuthOpen(true);
+      showToast("Please sign in with your JTG account to continue checkout.");
+      return;
+    }
     setPendingCheckout({
       type: "single",
       product,
-      customEmail,
+      customEmail: currentUser.email,
       displayProduct: product
     });
   };
@@ -323,10 +472,27 @@ function MainStoreApp() {
     navigate(`/success?reference=${reference}&product_id=${mainProduct.id}&email=${encodeURIComponent(buyerEmail)}`);
   };
 
-  // Execute Cart Checkout (after License Gate acceptance)
+  // Execute Cart Checkout (after Auth + License Gate acceptance)
   const executeCheckoutCart = async ({ email, amountNGN, items, licenseAcceptedAt, promoCode }) => {
     const mainProduct = items[0] || PRODUCTS[0];
-    const buyerEmail = email || currentUser?.email || "trader@jtgthemes.com";
+    const buyerEmail = currentUser?.email || email;
+    if (!buyerEmail) {
+      setAuthResumeCheckout({
+        type: "cart",
+        amountNGN,
+        items,
+        promoCode,
+        displayProduct: {
+          ...mainProduct,
+          title: items.length > 1 ? `${mainProduct.title} + ${items.length - 1} more` : mainProduct.title,
+          priceNGN: amountNGN,
+          priceUSD: amountNGN === 0 ? 0 : items.reduce((sum, item) => sum + (item.priceUSD || 0), 0)
+        }
+      });
+      setIsAuthOpen(true);
+      showToast("Please sign in with your JTG account to continue checkout.");
+      return;
+    }
 
     // Free NEWYEAR promo (100% off Trader DNA) — bypass Paystack since Paystack rejects ₦0
     if (amountNGN <= 0 && promoCode === "NEWYEAR") {
@@ -351,7 +517,7 @@ function MainStoreApp() {
         title: items.length > 1 ? `${mainProduct.title} + ${items.length - 1} more` : mainProduct.title
       },
       onSuccess: async (response) => {
-        showToast("Payment verified! Digital themes dispatched to email...");
+        showToast("Payment confirmed! Preparing your downloads...");
         await finalizeCartOrder({
           reference: response.reference,
           buyerEmail,
@@ -362,26 +528,45 @@ function MainStoreApp() {
       },
       onClose: () => {
         showToast("Checkout window closed.");
+      },
+      onError: (err) => {
+        showToast(err?.message || "Unable to open checkout. Please try again.");
       }
     });
   };
 
-  // Cart Checkout Handler — opens License Agreement Gate first
+  // Cart Checkout Handler — requires unified JTG Sign In, then opens License Agreement Gate
   const handleCheckoutCart = ({ email, amountNGN, items, promoCode }) => {
     const mainProduct = items[0] || PRODUCTS[0];
     const totalUSD = amountNGN === 0 ? 0 : items.reduce((sum, item) => sum + (item.priceUSD || 0), 0);
+    const displayProduct = {
+      ...mainProduct,
+      title: items.length > 1 ? `${mainProduct.title} + ${items.length - 1} more` : mainProduct.title,
+      priceNGN: amountNGN,
+      priceUSD: totalUSD
+    };
+
+    if (!currentUser?.email) {
+      setIsCartOpen(false);
+      setAuthResumeCheckout({
+        type: "cart",
+        amountNGN,
+        items,
+        promoCode,
+        displayProduct
+      });
+      setIsAuthOpen(true);
+      showToast("Please sign in with your JTG account to continue checkout.");
+      return;
+    }
+
     setPendingCheckout({
       type: "cart",
-      email,
+      email: currentUser.email || email,
       amountNGN,
       items,
       promoCode,
-      displayProduct: {
-        ...mainProduct,
-        title: items.length > 1 ? `${mainProduct.title} + ${items.length - 1} more` : mainProduct.title,
-        priceNGN: amountNGN,
-        priceUSD: totalUSD
-      }
+      displayProduct
     });
   };
 
@@ -404,8 +589,8 @@ function MainStoreApp() {
     }
   };
 
-  // Filter Products Logic
-  const filteredProducts = PRODUCTS.filter((product) => {
+  // Filter Products Logic (using live Firestore ratings & downloads)
+  const filteredProducts = productsWithStats.filter((product) => {
     if (selectedType !== "All") {
       if (selectedType === "Wallpapers" && product.productType !== "Wallpaper") {
         return false;
@@ -470,6 +655,7 @@ function MainStoreApp() {
           element={
             <CatalogStorefront
               currentUser={currentUser}
+              storeSummary={storeSummary}
               selectedType={selectedType}
               setSelectedType={setSelectedType}
               selectedCategory={selectedCategory}
@@ -492,6 +678,7 @@ function MainStoreApp() {
             <SuccessRouteWrapper
               onOpenEmailPreview={() => setIsEmailModalOpen(true)}
               setActiveDeliveredEmail={setActiveDeliveredEmail}
+              onStatsUpdated={refreshProductStats}
             />
           }
         />
@@ -521,15 +708,33 @@ function MainStoreApp() {
 
       {/* Auth Modal (Sign Up / Sign In / Google / Firebase) */}
       <AuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-        onSuccess={() => showToast("Welcome to JTG Themes!")}
+        isOpen={isAuthOpen || (Boolean(currentUser) && needsUsername)}
+        onClose={() => {
+          setIsAuthOpen(false);
+          setAuthResumeCheckout(null);
+        }}
+        onSuccess={(signedInUser) => {
+          if (authResumeCheckout) {
+            const nextCheckout = authResumeCheckout;
+            setAuthResumeCheckout(null);
+            const verifiedEmail = signedInUser?.email || currentUser?.email || "";
+            setPendingCheckout({
+              ...nextCheckout,
+              customEmail: verifiedEmail,
+              email: verifiedEmail
+            });
+            showToast("Signed in! Please accept the license to continue.");
+          } else {
+            showToast("Welcome to JTG Themes!");
+          }
+        }}
       />
 
       {/* User Purchased Themes Library Drawer */}
       <UserLibraryDrawer
         isOpen={isLibraryOpen}
         onClose={() => setIsLibraryOpen(false)}
+        onStatsUpdated={refreshProductStats}
       />
 
       {/* Delivered Email Receipt Modal Simulator */}

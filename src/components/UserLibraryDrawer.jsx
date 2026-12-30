@@ -1,16 +1,18 @@
 import React, { useState } from "react";
 import {
   X, Download, Layers, LogOut, FileArchive,
-  Shield, AlertTriangle, Loader2, CheckCircle2
+  Shield, AlertTriangle, Loader2, CheckCircle2, Star
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { getSecureDownloadUrl, MAX_DOWNLOADS } from "../services/downloadService";
+import { getSecureDownloadUrl, submitProductRating, MAX_DOWNLOADS } from "../services/downloadService";
 
-export default function UserLibraryDrawer({ isOpen, onClose }) {
+export default function UserLibraryDrawer({ isOpen, onClose, onStatsUpdated }) {
   const { currentUser, userLibrary, logout } = useAuth();
   const [downloadingId, setDownloadingId]   = useState(null);
   const [downloadErrors, setDownloadErrors] = useState({});
   const [downloadStats, setDownloadStats]   = useState({});
+  const [ratingsById, setRatingsById]       = useState({});
+  const [ratingBusyId, setRatingBusyId]     = useState(null);
 
   if (!isOpen) return null;
 
@@ -18,7 +20,7 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
     const productId = item.product?.id || item.id;
     const reference = item.reference;
 
-    // Fallback for demo/legacy items without a real reference
+    // Fallback for legacy items without an order reference
     if (!reference || reference === "#") {
       window.open(item.product?.downloadUrl || "#", "_blank");
       return;
@@ -44,6 +46,7 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
 
       // Open the signed URL in a new tab → triggers browser download
       window.open(result.url, "_blank");
+      if (onStatsUpdated) onStatsUpdated();
     } catch (err) {
       setDownloadErrors((prev) => ({
         ...prev,
@@ -51,6 +54,31 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
       }));
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handleRate = async (item, stars) => {
+    const productId = item.product?.id || item.id;
+    const reference = item.reference;
+    if (!reference || reference === "#") return;
+
+    setRatingBusyId(productId);
+    try {
+      await submitProductRating({
+        productId,
+        reference,
+        userEmail: currentUser?.email,
+        rating: stars,
+      });
+      setRatingsById((prev) => ({ ...prev, [productId]: stars }));
+      if (onStatsUpdated) onStatsUpdated();
+    } catch (err) {
+      setDownloadErrors((prev) => ({
+        ...prev,
+        [productId]: err.message || "Could not save rating.",
+      }));
+    } finally {
+      setRatingBusyId(null);
     }
   };
 
@@ -71,7 +99,7 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
               />
               <div>
                 <h2 className="text-sm font-extrabold text-white">
-                  {currentUser?.name || "Trader Account"}
+                  {currentUser?.name || "My Account"}
                 </h2>
                 <p className="text-[11px] text-slate-400 font-mono">{currentUser?.email}</p>
               </div>
@@ -86,7 +114,7 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-[#1BA657]" />
-                My Purchased Themes ({userLibrary.length})
+                My Downloads ({userLibrary.length})
               </span>
             </div>
 
@@ -95,10 +123,10 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
               <div className="flex items-start gap-2 p-3 rounded-xl bg-[#111633] border border-[rgba(22,44,153,0.3)]">
                 <Shield className="w-4 h-4 text-[#1BA657] shrink-0 mt-0.5" />
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Each product allows up to{" "}
-                  <span className="text-white font-bold">{MAX_DOWNLOADS} secure downloads</span>.
-                  Links are temporary and expire shortly after generation. Email{" "}
-                  <span className="text-[#1BA657]">nwabuezejohnad11@gmail.com</span> to request a reset.
+                  Each purchase includes up to{" "}
+                  <span className="text-white font-bold">{MAX_DOWNLOADS} downloads</span>.
+                  Download links expire shortly after opening. Need a reset? Email{" "}
+                  <span className="text-[#1BA657]">nwabuezejohnad11@gmail.com</span>.
                 </p>
               </div>
             )}
@@ -109,16 +137,15 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
                 <div className="w-14 h-14 rounded-full bg-[#111633] flex items-center justify-center border border-slate-800">
                   <FileArchive className="w-6 h-6 text-slate-500" />
                 </div>
-                <p className="text-slate-300 text-xs font-medium">No themes purchased yet.</p>
+                <p className="text-slate-300 text-xs font-medium">No purchases yet.</p>
                 <p className="text-slate-500 text-[11px] max-w-xs">
-                  Purchases made with your email are automatically unlocked and stored here for secure
-                  re-downloading.
+                  Everything you buy with your JTG account appears here so you can re-download anytime.
                 </p>
                 <button
                   onClick={onClose}
                   className="px-4 py-2 rounded-xl glass-button-primary font-bold text-xs mt-2"
                 >
-                  Explore Theme Catalog
+                  Browse Store
                 </button>
               </div>
             ) : (
@@ -144,7 +171,7 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
                         />
                         <div className="flex-1 min-w-0">
                           <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1BA657]/20 text-[#1BA657]">
-                            Active License
+                            Personal License
                           </span>
                           <h4 className="text-xs font-bold text-white truncate mt-1">
                             {item.product?.title}
@@ -172,6 +199,35 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
                         <div className="flex items-start gap-1.5 p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30">
                           <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
                           <p className="text-[10px] text-rose-300 leading-relaxed">{error}</p>
+                        </div>
+                      )}
+
+                      {/* Rate this design */}
+                      {item.reference && item.reference !== "#" && (
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-800/70">
+                          <span className="text-[11px] text-slate-400">
+                            {ratingsById[productId] ? `Rated ${ratingsById[productId]}/5` : "Rate this design:"}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button
+                                key={star}
+                                type="button"
+                                disabled={ratingBusyId === productId}
+                                onClick={() => handleRate(item, star)}
+                                className="p-0.5 transition-transform hover:scale-110 disabled:opacity-50 cursor-pointer"
+                                title={`Rate ${star} star${star > 1 ? "s" : ""}`}
+                              >
+                                <Star
+                                  className={`w-3.5 h-3.5 ${
+                                    (ratingsById[productId] || 0) >= star
+                                      ? "fill-[#FFB800] text-[#FFB800]"
+                                      : "text-slate-600 hover:text-slate-400"
+                                  }`}
+                                />
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       )}
 
@@ -204,7 +260,7 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
                           ) : (
                             <>
                               <Download className="w-3.5 h-3.5" />
-                              Download ZIP
+                              Download
                             </>
                           )}
                         </button>
@@ -225,7 +281,7 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
               <LogOut className="w-4 h-4" />
               Sign Out
             </button>
-            <span className="text-[11px] text-slate-500 font-mono">JTG Cloud License v2.4</span>
+            <span className="text-[11px] text-slate-500 font-mono">© {new Date().getFullYear()} Johnad Traders Group</span>
           </div>
 
         </div>

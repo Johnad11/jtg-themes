@@ -1,19 +1,11 @@
 /**
- * JTG Themes — Secure Download Service
- * Requests time-limited signed download URLs from the backend API.
- * Each purchase reference is capped at MAX_DOWNLOADS attempts.
+ * JTG Themes — Secure Download & Product Stats Service
  */
 
 export const MAX_DOWNLOADS = 5;
 
 /**
  * Request a secure, signed download URL for a purchased product.
- *
- * @param {object} params
- * @param {string} params.reference  - The Paystack/order reference (e.g. "TRX-JTG-123456-7890")
- * @param {string} params.productId  - The product ID (e.g. "jtg-fx-bull-suite")
- * @param {string} params.userEmail  - The buyer's email address
- * @returns {Promise<{url: string, downloadsUsed: number, downloadsRemaining: number, expiresIn: string}>}
  */
 export const getSecureDownloadUrl = async ({ reference, productId, userEmail }) => {
   const response = await fetch("/api/get-download-url", {
@@ -29,4 +21,41 @@ export const getSecureDownloadUrl = async ({ reference, productId, userEmail }) 
   }
 
   return data; // { url, downloadsUsed, downloadsRemaining, expiresIn }
+};
+
+/**
+ * Fetch live product downloads and ratings from Firestore across all users & platforms.
+ */
+export const fetchProductStats = async () => {
+  try {
+    const response = await fetch(`/api/product-stats?t=${Date.now()}`, {
+      cache: "no-store",
+    });
+    if (!response.ok) return { stats: {}, summary: null };
+    const data = await response.json();
+    return {
+      stats: data.stats || {},
+      summary: data.summary || null,
+    };
+  } catch {
+    return { stats: {}, summary: null };
+  }
+};
+
+/**
+ * Submit a verified buyer rating (1-5 stars) for a purchased product.
+ */
+export const submitProductRating = async ({ productId, reference, userEmail, rating }) => {
+  const response = await fetch("/api/product-stats", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ productId, reference, userEmail, rating }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || "Could not submit your rating.");
+  }
+
+  return data; // { success, rating, reviewsCount, userRating, downloads }
 };

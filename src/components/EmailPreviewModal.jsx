@@ -24,10 +24,10 @@ export default function EmailPreviewModal({ isOpen, onClose, emailData }) {
             </div>
             <div>
               <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                Email Dispatch Simulator (Customer Inbox)
+                Order Delivery Receipt
               </h3>
               <p className="text-[10px] text-emerald-400 font-mono">
-                Delivered Status: 200 OK • Sent via JTG Automated Dispatch
+                Sent via JTG Themes Order Delivery
               </p>
             </div>
           </div>
@@ -70,10 +70,10 @@ export default function EmailPreviewModal({ isOpen, onClose, emailData }) {
                 Order Confirmed
               </span>
               <h1 className="text-2xl font-black text-white">
-                Your Theme Bundle is Ready!
+                Your Order is Ready
               </h1>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Thank you for your order. Your digital download link has been generated and unlocked permanently below.
+                Thank you for buying from JTG Themes. Sign in to your Library anytime to download your files.
               </p>
             </div>
 
@@ -96,19 +96,19 @@ export default function EmailPreviewModal({ isOpen, onClose, emailData }) {
                 className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl glass-button-primary font-bold text-sm shadow-xl"
               >
                 <Download className="w-4 h-4" />
-                Download ZIP Bundle (Instant)
+                Open My Library & Download
               </a>
               <p className="text-[11px] text-slate-500">
-                This secure download link is tied to your email license.
+                Licensed for personal use under your JTG account (up to 5 downloads).
               </p>
             </div>
 
             {/* Setup Guide Summary */}
             <div className="pt-4 border-t border-slate-800 text-xs text-slate-400 space-y-2">
-              <h4 className="font-bold text-white text-xs">Quick Setup Instructions:</h4>
-              <p>• <strong>iOS:</strong> Unzip file in Files app, apply icons with Apple Shortcuts.</p>
-              <p>• <strong>Android:</strong> Apply icons via Nova / Lawnchair Launcher settings.</p>
-              <p>• <strong>macOS/PC:</strong> Right click folder &gt; Get Info &gt; replace icon.</p>
+              <h4 className="font-bold text-white text-xs">Quick Setup:</h4>
+              <p>• <strong>iPhone/iPad:</strong> Unzip in the Files app, save wallpapers to Photos, or set icons via Shortcuts.</p>
+              <p>• <strong>Android:</strong> Extract in your File Manager and set as wallpaper (or apply icons via Nova / Lawnchair).</p>
+              <p>• <strong>Mac/Windows:</strong> Extract the folder and right-click any image to set your desktop wallpaper.</p>
             </div>
 
           </div>

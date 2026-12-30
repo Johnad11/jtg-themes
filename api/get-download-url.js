@@ -19,7 +19,7 @@
  */
 
 import { initializeApp, getApps, cert } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 function getAdminDb() {
   if (!getApps().length) {
@@ -259,13 +259,45 @@ export default async function handler(req, res) {
     // ── Step 2: Get short-lived signed download URL from private GitHub release ──
     const signedUrl = await getGitHubSignedAssetUrl(productId);
 
-    // ── Step 3: Increment download counter in Firestore only after URL generation succeeds ──
-    await orderRef.update({
-      [`downloadCounts.${productId}`]: txResult.nextCount,
-      downloadCount: txResult.nextCount,
-      lastDownloadAt: new Date().toISOString(),
-      lastDownloadEmail: userEmail || txResult.order.email || "unknown",
-    });
+    // ── Step 3: Increment download counters in Firestore (order, product, store summary, user profile) ──
+    const statUpdates = [
+      orderRef.update({
+        [`downloadCounts.${productId}`]: txResult.nextCount,
+        downloadCount: txResult.nextCount,
+        lastDownloadAt: new Date().toISOString(),
+        lastDownloadEmail: userEmail || txResult.order.email || "unknown",
+      }),
+      db.collection("productStats").doc(productId).set(
+        {
+          downloads: FieldValue.increment(1),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      ),
+      db.collection("productStats").doc("_summary").set(
+        {
+          totalDownloads: FieldValue.increment(1),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      ),
+    ];
+
+    const uid = txResult.order.userUid;
+    if (uid && uid !== "guest" && !String(uid).startsWith("demo-")) {
+      statUpdates.push(
+        db.collection("users").doc(uid).set(
+          {
+            themes: {
+              totalDownloads: FieldValue.increment(1),
+            },
+          },
+          { merge: true }
+        )
+      );
+    }
+
+    await Promise.all(statUpdates);
 
     return res.status(200).json({
       url: signedUrl,

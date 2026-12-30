@@ -1,4 +1,16 @@
 {
+  "redirects": [
+    {
+      "source": "/feedback",
+      "destination": "https://forms.gle/ZTDwVdZBZTnHCLhg9",
+      "permanent": false
+    },
+    {
+      "source": "/survey",
+      "destination": "https://forms.gle/ZTDwVdZBZTnHCLhg9",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

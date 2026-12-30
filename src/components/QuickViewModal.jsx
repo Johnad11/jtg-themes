@@ -17,12 +17,13 @@ export default function QuickViewModal({
 
   const handleCheckout = (e) => {
     e.preventDefault();
-    if (!customerEmail || !customerEmail.includes("@")) {
-      setEmailError("Please enter a valid email address for download delivery.");
+    if (!currentUser?.email) {
+      setEmailError("");
+      onBuyNow(product);
       return;
     }
     setEmailError("");
-    onBuyNow(product, customerEmail);
+    onBuyNow(product, currentUser.email);
   };
 
   const currentPreview = product.previews[activeImageIndex] || product.previews[0];
@@ -70,10 +71,10 @@ export default function QuickViewModal({
               {/* Watermark Pattern Overlay */}
               <div className="absolute inset-0 watermark-overlay pointer-events-none flex flex-col items-center justify-center gap-2">
                 <span className="watermark-text text-white/35 text-sm font-extrabold rotate-[-15deg] uppercase">
-                  JTG THEMES • WATERMARKED PREVIEW
+                  JTG THEMES • PREVIEW
                 </span>
                 <span className="watermark-text text-white/20 text-xs font-mono rotate-[-15deg]">
-                  PURCHASE TO UNLOCK ORIGINAL 4K / 8K FILES
+                  BUY TO DOWNLOAD ORIGINAL FILE
                 </span>
               </div>
 
@@ -143,7 +144,7 @@ export default function QuickViewModal({
                 <h2 className="text-2xl font-black text-white">{product.title}</h2>
                 <div className="flex items-center gap-1 text-amber-400 font-bold text-sm">
                   <Star className="w-4 h-4 fill-amber-400" />
-                  <span>{product.rating}</span>
+                  <span>{product.reviewsCount > 0 ? `${product.rating} (${product.reviewsCount})` : "New"}</span>
                 </div>
               </div>
 
@@ -154,7 +155,7 @@ export default function QuickViewModal({
               {/* Price Banner */}
               <div className="my-4 p-4 rounded-2xl bg-gradient-to-r from-[#111633] to-[#162c99]/30 border border-[#162c99]/50 flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-slate-400 block">Instant Download Price</span>
+                  <span className="text-xs text-slate-400 block">Price</span>
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="text-2xl font-black text-white">
                       ₦{product.priceNGN.toLocaleString()}
@@ -174,7 +175,7 @@ export default function QuickViewModal({
               {/* Included Items Checklist */}
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-                  Included In Bundle ({product.itemCount}):
+                  What's Included ({product.itemCount}):
                 </h4>
                 <ul className="space-y-2 text-xs text-slate-200">
                   {product.includedAssets.map((asset, i) => (
@@ -191,16 +192,20 @@ export default function QuickViewModal({
             <form onSubmit={handleCheckout} className="space-y-3 pt-4 border-t border-[rgba(22,44,153,0.3)]">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Your Delivery Email Address:
+                  JTG Account Delivery Email:
                 </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="e.g. trader@domain.com"
-                  value={customerEmail}
-                  onChange={(e) => setCustomerEmail(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#111633] border border-[#162c99]/50 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
-                />
+                {currentUser?.email ? (
+                  <input
+                    type="email"
+                    readOnly
+                    value={currentUser.email}
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#111633] border border-[#1BA657]/50 text-sm text-emerald-300 font-mono focus:outline-none cursor-not-allowed"
+                  />
+                ) : (
+                  <p className="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+                    Sign in with your unified JTG account to buy and save this purchase to your Library.
+                  </p>
+                )}
                 {emailError && <p className="text-xs text-rose-400 mt-1">{emailError}</p>}
               </div>
 
@@ -222,13 +227,13 @@ export default function QuickViewModal({
                   className="flex-[2] py-3 rounded-xl glass-button-primary font-bold text-sm flex items-center justify-center gap-2"
                 >
                   <Zap className="w-4 h-4 fill-white" />
-                  Buy Now
+                  {currentUser?.email ? "Buy Now" : "Sign In to Buy"}
                 </button>
               </div>
 
               <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400 pt-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1BA657]" />
-                <span>256-bit Encrypted Checkout • Instant File Access</span>
+                <span>Secure Paystack checkout • Instant download</span>
               </div>
             </form>
 

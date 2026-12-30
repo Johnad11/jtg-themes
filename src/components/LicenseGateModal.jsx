@@ -56,38 +56,30 @@ export default function LicenseGateModal({ isOpen, onClose, onAccept, product })
               <FileText className="w-3.5 h-3.5" /> Terms & Conditions
             </p>
             <div className="max-h-48 overflow-y-auto p-4 rounded-xl bg-[#070a1e] border border-[rgba(22,44,153,0.3)] text-[11px] text-slate-300 leading-relaxed space-y-2.5 font-mono scrollbar-thin">
-              <p className="text-[#FFB800] font-bold text-xs">PERSONAL USE LICENSE — JTG Themes</p>
-              <p>By purchasing and downloading this digital product, you agree to the following terms:</p>
+              <p className="text-[#FFB800] font-bold text-xs">PERSONAL USE LICENSE — JTG THEMES (JOHNAD TRADERS GROUP)</p>
+              <p>By purchasing or downloading this item, you agree to these terms:</p>
               <p>
                 <span className="text-white font-bold">1. PERSONAL USE ONLY: </span>
-                This theme pack is licensed for personal, non-commercial use on your own devices only.
+                Files are licensed strictly for your own personal devices (phones, tablets, and computers). Commercial resale or public distribution is not permitted.
               </p>
               <p>
-                <span className="text-white font-bold">2. NO REDISTRIBUTION: </span>
-                You may NOT share, resell, sublicense, distribute, upload, or give away these files — whether for free or for a fee — to any third party, platform, group chat, or online community.
+                <span className="text-white font-bold">2. NO SHARING OR RESELLING: </span>
+                You may not share, forward, upload, resell, or give away these files (free or paid) to anyone else, including group chats, websites, or social media.
               </p>
               <p>
-                <span className="text-white font-bold">3. NO PIRACY: </span>
-                Unauthorized sharing of purchased files is a violation of international copyright law and may result in immediate account termination and legal action.
+                <span className="text-white font-bold">3. COPYRIGHT PROTECTION: </span>
+                All artwork, icons, and themes remain the intellectual property of Johnad Traders Group. Unauthorized redistribution infringes copyright and will result in account suspension and legal action.
               </p>
               <p>
-                <span className="text-white font-bold">4. WATERMARKING: </span>
-                Your purchase is invisibly watermarked with your buyer identity. If your files are found being shared online, they can be traced directly back to your account.
+                <span className="text-white font-bold">4. PURCHASE TRACKING: </span>
+                Orders and downloads are tied to your JTG account and order reference for license verification.
               </p>
               <p>
-                <span className="text-white font-bold">5. ONE DEVICE ECOSYSTEM: </span>
-                You may install this theme on devices you personally own. You may NOT share access or the download link with others.
-              </p>
-              <p>
-                <span className="text-white font-bold">6. DOWNLOAD LIMITS: </span>
-                Each purchase allows a maximum of 5 secure downloads. Generated links are temporary and expire shortly after use.
-              </p>
-              <p>
-                <span className="text-white font-bold">7. LEGAL ACTION: </span>
-                JTG Themes reserves the right to pursue civil and criminal remedies against any buyer found violating these terms, including claims for copyright infringement damages.
+                <span className="text-white font-bold">5. DOWNLOAD LIMIT: </span>
+                Each purchase allows up to 5 downloads. Links expire shortly after generation and cannot be shared.
               </p>
               <p className="text-slate-500 pt-2 border-t border-slate-800">
-                © {new Date().getFullYear()} JTG Themes / Johnad Traders Group. All rights reserved.
+                © {new Date().getFullYear()} Johnad Traders Group. All rights reserved. JTG Themes is a subsidiary of Johnad Traders Group.
               </p>
             </div>
           </div>
@@ -96,9 +88,7 @@ export default function LicenseGateModal({ isOpen, onClose, onAccept, product })
           <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <p className="text-[11px] text-amber-200 leading-relaxed">
-              Sharing purchased files (free or paid) violates international copyright law.{" "}
-              <span className="font-bold text-amber-300">Your download is watermarked with your identity</span> and
-              can be traced if shared.
+              This item is licensed for your personal use only. Sharing or reselling purchased files (free or paid) violates Johnad Traders Group copyright.
             </p>
           </div>
 
@@ -114,9 +104,8 @@ export default function LicenseGateModal({ isOpen, onClose, onAccept, product })
               {agreed && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
             </div>
             <span className="text-[11px] text-slate-300 leading-relaxed select-none">
-              I have read and I agree to the{" "}
-              <span className="text-[#1BA657] font-semibold">JTG Themes Personal Use License Agreement</span>. I
-              understand that sharing these files is illegal and my purchase is watermarked with my buyer identity.
+              I agree to the{" "}
+              <span className="text-[#1BA657] font-semibold">JTG Themes Personal Use License</span> and understand these files may not be shared or resold.
             </span>
           </label>
 
@@ -144,7 +133,7 @@ export default function LicenseGateModal({ isOpen, onClose, onAccept, product })
 
           {/* Footer note */}
           <p className="text-center text-[10px] text-slate-500">
-            🔒 Your purchase is watermarked with your buyer identity for IP protection.
+            © {new Date().getFullYear()} Johnad Traders Group • Personal Use License
           </p>
         </div>
       </div>

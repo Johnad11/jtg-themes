@@ -1,24 +1,133 @@
-import React, { useState } from "react";
-import { X, Lock, Mail, User, Sparkles, ArrowRight, ShieldCheck, Loader2 } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { X, Lock, Mail, User, AtSign, ArrowRight, ShieldCheck, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function AuthModal({ isOpen, onClose, onSuccess }) {
-  const { login, signup, loginWithGoogle, resetPassword, loginAsDemo } = useAuth();
+  const {
+    currentUser,
+    needsUsername,
+    login,
+    signup,
+    loginWithGoogle,
+    resetPassword,
+    logout,
+    checkUsernameAvailability,
+    claimUsername
+  } = useAuth();
+
   const [isSignUp, setIsSignUp] = useState(false);
   const [isForgotPass, setIsForgotPass] = useState(false);
+  const [needsUsernameStep, setNeedsUsernameStep] = useState(false);
+  const activeUsernameSetup = needsUsernameStep || (Boolean(currentUser) && needsUsername);
+
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [usernameStatus, setUsernameStatus] = useState({ state: "idle", message: "" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [infoMessage, setInfoMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Pre-fill suggested username when an existing JTG Themes user needs to confirm/pick one
+  useEffect(() => {
+    if (isOpen && activeUsernameSetup && !username && currentUser?.username) {
+      const sanitized = currentUser.username.toLowerCase().replace(/[^a-z0-9_]/g, "");
+      if (sanitized.length >= 3) {
+        setUsername(sanitized.slice(0, 20));
+      }
+    }
+  }, [isOpen, activeUsernameSetup, currentUser?.username, username]);
+
+  // Live debounced username uniqueness check across JTG Journal, Ecosystem & Themes
+  useEffect(() => {
+    if (!isOpen || (!isSignUp && !activeUsernameSetup)) return;
+
+    const clean = username.trim().toLowerCase().replace(/^@/, "");
+    if (!clean) {
+      setUsernameStatus({ state: "idle", message: "" });
+      return;
+    }
+
+    if (!/^[a-z0-9_]{3,20}$/.test(clean)) {
+      setUsernameStatus({
+        state: "invalid",
+        message: "Use 3–20 lowercase letters, numbers, or underscores."
+      });
+      return;
+    }
+
+    let cancelled = false;
+    setUsernameStatus({ state: "checking", message: "Checking availability..." });
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await checkUsernameAvailability(clean);
+        if (cancelled) return;
+        if (res.available) {
+          setUsernameStatus({
+            state: "available",
+            message: `@${clean} is available across JTG!`
+          });
+        } else {
+          setUsernameStatus({
+            state: "taken",
+            message: res.error || `@${clean} is already taken. Choose another.`
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          setUsernameStatus({ state: "idle", message: "" });
+        }
+      }
+    }, 400);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [username, isSignUp, activeUsernameSetup, isOpen, checkUsernameAvailability]);
+
   if (!isOpen) return null;
+
+  const resetFormState = () => {
+    setError("");
+    setInfoMessage("");
+    setNeedsUsernameStep(false);
+    setUsernameStatus({ state: "idle", message: "" });
+  };
+
+  const handleClose = () => {
+    if (needsUsername && currentUser) return;
+    resetFormState();
+    onClose();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setInfoMessage("");
+
+    // Step for first-time Google users or earlier JTG Themes users to claim a unique JTG username
+    if (activeUsernameSetup) {
+      const clean = username.trim().toLowerCase().replace(/^@/, "");
+      if (!/^[a-z0-9_]{3,20}$/.test(clean)) {
+        setError("Username must be 3–20 characters (letters, numbers, and underscores only).");
+        return;
+      }
+      setIsSubmitting(true);
+      try {
+        const result = await claimUsername(clean);
+        resetFormState();
+        if (onSuccess) onSuccess(result?.user);
+        onClose();
+      } catch (err) {
+        setError(err.message || "Could not reserve username. Please try another.");
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
 
     if (!email || !email.includes("@")) {
       setError("Please enter a valid email address.");
@@ -45,19 +154,32 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
 
     setIsSubmitting(true);
     try {
+      let authResult;
       if (isSignUp) {
         if (!name.trim()) {
-          setError("Please enter your name.");
+          setError("Please enter your full name.");
           setIsSubmitting(false);
           return;
         }
-        await signup(name, email, password);
+        const cleanUser = username.trim().toLowerCase().replace(/^@/, "");
+        if (!/^[a-z0-9_]{3,20}$/.test(cleanUser)) {
+          setError("Please choose a valid unique username (3–20 characters: a-z, 0-9, _).");
+          setIsSubmitting(false);
+          return;
+        }
+        authResult = await signup(name, email, password, cleanUser);
       } else {
-        await login(email, password);
+        authResult = await login(email, password);
       }
 
-      if (onSuccess) onSuccess();
-      onClose();
+      if (authResult?.needsUsername) {
+        setNeedsUsernameStep(true);
+        setInfoMessage("Please choose or confirm a unique JTG username for your account.");
+      } else {
+        resetFormState();
+        if (onSuccess) onSuccess(authResult?.user);
+        onClose();
+      }
     } catch (err) {
       setError(err.message?.replace("Firebase: ", "") || "Authentication failed.");
     } finally {
@@ -69,20 +191,20 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
     setError("");
     setIsSubmitting(true);
     try {
-      await loginWithGoogle();
-      if (onSuccess) onSuccess();
-      onClose();
+      const authResult = await loginWithGoogle();
+      if (authResult?.needsUsername) {
+        setNeedsUsernameStep(true);
+        setInfoMessage("One last step — pick a unique JTG username for your account.");
+      } else {
+        resetFormState();
+        if (onSuccess) onSuccess(authResult?.user);
+        onClose();
+      }
     } catch (err) {
       setError(err.message?.replace("Firebase: ", "") || "Google sign-in was cancelled or failed.");
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleDemoLogin = () => {
-    loginAsDemo();
-    if (onSuccess) onSuccess();
-    onClose();
   };
 
   return (
@@ -95,24 +217,32 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             <img src="/logo.png" alt="JTG Logo" className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(27,166,87,0.5)]" />
             <div>
               <h2 className="text-lg font-black text-white">
-                {isForgotPass ? "Reset Password" : isSignUp ? "Create Trader Account" : "Sign In to JTG"}
+                {activeUsernameSetup
+                  ? "Choose Your JTG Username"
+                  : isForgotPass
+                  ? "Reset Password"
+                  : isSignUp
+                  ? "Create JTG Account"
+                  : "Sign In to JTG"}
               </h2>
-              <span className="text-[10px] text-slate-400 font-mono">Master JTG Cloud Backend</span>
+              <span className="text-[10px] text-slate-400 font-mono">Unified JTG Account</span>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!(needsUsername && currentUser) && (
+            <button
+              onClick={handleClose}
+              className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {/* Content */}
         <div className="p-6 space-y-4">
           
           {/* Quick Google Sign In Button */}
-          {!isForgotPass && (
+          {!isForgotPass && !activeUsernameSetup && (
             <>
               <button
                 type="button"
@@ -184,17 +314,17 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
-            {isSignUp && !isForgotPass && (
+            {isSignUp && !isForgotPass && !activeUsernameSetup && (
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Full Name / Trader Handle
+                  Full Name
                 </label>
                 <div className="relative flex items-center">
                   <User className="w-4 h-4 text-slate-400 absolute left-3.5" />
                   <input
                     type="text"
                     required
-                    placeholder="Alex Trader"
+                    placeholder="Your full name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full py-2.5 pl-10 pr-4 rounded-xl bg-[#111633] border border-[#162c99]/40 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
@@ -203,24 +333,72 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
               </div>
             )}
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Email Address
-              </label>
-              <div className="relative flex items-center">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5" />
-                <input
-                  type="email"
-                  required
-                  placeholder="trader@domain.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full py-2.5 pl-10 pr-4 rounded-xl bg-[#111633] border border-[#162c99]/40 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
-                />
+            {((isSignUp && !isForgotPass) || activeUsernameSetup) && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Unique JTG Username
+                </label>
+                <div className="relative flex items-center">
+                  <AtSign className="w-4 h-4 text-slate-400 absolute left-3.5" />
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. john_fx"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
+                    maxLength={20}
+                    className="w-full py-2.5 pl-10 pr-9 rounded-xl bg-[#111633] border border-[#162c99]/40 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
+                  />
+                  {usernameStatus.state === "checking" && (
+                    <Loader2 className="w-4 h-4 text-slate-400 animate-spin absolute right-3" />
+                  )}
+                  {usernameStatus.state === "available" && (
+                    <CheckCircle2 className="w-4 h-4 text-[#1BA657] absolute right-3" />
+                  )}
+                  {(usernameStatus.state === "taken" || usernameStatus.state === "invalid") && (
+                    <AlertCircle className="w-4 h-4 text-rose-400 absolute right-3" />
+                  )}
+                </div>
+                {usernameStatus.message ? (
+                  <p
+                    className={`text-[11px] mt-1 ${
+                      usernameStatus.state === "available"
+                        ? "text-[#1BA657]"
+                        : usernameStatus.state === "checking"
+                        ? "text-slate-400"
+                        : "text-rose-400"
+                    }`}
+                  >
+                    {usernameStatus.message}
+                  </p>
+                ) : (
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    Shared across JTG Journal, JTG Ecosystem & JTG Themes (3–20 chars).
+                  </p>
+                )}
               </div>
-            </div>
+            )}
 
-            {!isForgotPass && (
+            {!activeUsernameSetup && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Email Address
+                </label>
+                <div className="relative flex items-center">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5" />
+                  <input
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full py-2.5 pl-10 pr-4 rounded-xl bg-[#111633] border border-[#162c99]/40 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
+                  />
+                </div>
+              </div>
+            )}
+
+            {!isForgotPass && !activeUsernameSetup && (
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-slate-300">
@@ -252,27 +430,43 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
 
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || ((isSignUp || activeUsernameSetup) && usernameStatus.state === "taken")}
               className="w-full py-3 rounded-xl glass-button-primary font-bold text-xs flex items-center justify-center gap-2 shadow-lg mt-2 cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-white" />
-                  <span>Connecting with Master Firebase...</span>
+                  <span>Connecting...</span>
                 </>
               ) : (
                 <>
                   <span>
-                    {isForgotPass
+                    {activeUsernameSetup
+                      ? "Save Username & Continue"
+                      : isForgotPass
                       ? "Send Reset Email"
                       : isSignUp
-                      ? "Create Trader Account"
+                      ? "Create JTG Account"
                       : "Sign In to Account"}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
+
+            {activeUsernameSetup && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout();
+                  resetFormState();
+                  onClose();
+                }}
+                className="w-full text-center text-xs text-slate-400 hover:text-rose-400 pt-1 transition"
+              >
+                Use a different account (Sign Out)
+              </button>
+            )}
 
             {isForgotPass && (
               <button
@@ -285,20 +479,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             )}
           </form>
 
-          {/* Quick Demo Login */}
-          <div className="pt-3 border-t border-slate-800 space-y-2">
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              className="w-full py-2.5 rounded-xl glass-button-secondary text-xs font-semibold text-amber-400 hover:text-amber-300 hover:border-amber-400/40 flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>One-Click Demo Login (Alex Turner)</span>
-            </button>
-
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 pt-1">
+          <div className="pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
               <ShieldCheck className="w-3.5 h-3.5 text-[#1BA657]" />
-              <span>Synced with Master JTG Ecosystem</span>
+              <span>One account across JTG Journal, Ecosystem & Themes</span>
             </div>
           </div>
 

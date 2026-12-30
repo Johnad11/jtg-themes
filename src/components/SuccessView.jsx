@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { Download, ArrowLeft, Smartphone, Monitor, Layers, FileArchive, Copy, Check, Mail, ExternalLink, Loader2, AlertTriangle, ShieldCheck } from "lucide-react";
-import { getSecureDownloadUrl, MAX_DOWNLOADS } from "../services/downloadService";
+import { Download, ArrowLeft, Smartphone, Monitor, Layers, FileArchive, Copy, Check, Mail, ExternalLink, Loader2, AlertTriangle, ShieldCheck, Star, MessageSquare } from "lucide-react";
+import { getSecureDownloadUrl, submitProductRating, MAX_DOWNLOADS } from "../services/downloadService";
 
 export default function SuccessView({
   orderData,
   onReturnToStore,
-  onOpenEmailPreview
+  onOpenEmailPreview,
+  onStatsUpdated
 }) {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("ios");
@@ -14,16 +15,23 @@ export default function SuccessView({
   const [downloadError, setDownloadError] = useState("");
   const [downloadStats, setDownloadStats] = useState(null);
 
+  // Post-purchase design rating state
+  const [hoverRating, setHoverRating] = useState(0);
+  const [selectedRating, setSelectedRating] = useState(0);
+  const [isSubmittingRating, setIsSubmittingRating] = useState(false);
+  const [ratingSaved, setRatingSaved] = useState(false);
+  const [ratingError, setRatingError] = useState("");
+
   const reference = orderData?.reference || "TRX-JTG-884920-9921";
   const product = orderData?.product || {
     id: "jtg-starter-pack-v1",
     title: "JTG STARTER PACK V1",
-    itemCount: "Theme Bundle (ZIP)",
+    itemCount: "Live Wallpaper Bundle (ZIP)",
     downloadSize: "ZIP Bundle",
     fileFormat: "ZIP Archive",
     downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open"
   };
-  const customerEmail = orderData?.email || "trader@jtgthemes.com";
+  const customerEmail = orderData?.email || "";
 
   const handleCopyRef = () => {
     navigator.clipboard.writeText(reference);
@@ -46,10 +54,31 @@ export default function SuccessView({
       });
       setDownloadComplete(true);
       window.open(result.url, "_blank");
+      if (onStatsUpdated) onStatsUpdated();
     } catch (err) {
       setDownloadError(err.message || "Could not generate secure download link. Please try again.");
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  const handleRateDesign = async (stars) => {
+    setSelectedRating(stars);
+    setRatingError("");
+    setIsSubmittingRating(true);
+    try {
+      await submitProductRating({
+        productId: product.id,
+        reference,
+        userEmail: customerEmail,
+        rating: stars
+      });
+      setRatingSaved(true);
+      if (onStatsUpdated) onStatsUpdated();
+    } catch (err) {
+      setRatingError(err.message || "Could not save your rating right now.");
+    } finally {
+      setIsSubmittingRating(false);
     }
   };
 
@@ -62,7 +91,7 @@ export default function SuccessView({
           onClick={onReturnToStore}
           className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white transition"
         >
-          <ArrowLeft className="w-4 h-4 text-[#1BA657]" /> Back to Digital Storefront
+          <ArrowLeft className="w-4 h-4 text-[#1BA657]" /> Back to Store
         </button>
 
         <button
@@ -70,7 +99,7 @@ export default function SuccessView({
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-button-secondary text-xs font-semibold text-emerald-400 hover:text-emerald-300"
         >
           <Mail className="w-3.5 h-3.5" />
-          <span>View Dispatched Email Receipt</span>
+          <span>View Receipt</span>
         </button>
       </div>
 
@@ -90,13 +119,13 @@ export default function SuccessView({
 
         <div>
           <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-[#1BA657]/20 border border-[#1BA657]/50 text-[#1BA657]">
-            Payment Confirmed & Verified
+            Order Confirmed
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-white mt-3">
-            Payment & Delivery Successful!
+            Thank You for Your Order!
           </h1>
           <p className="text-sm text-slate-300 max-w-lg mx-auto mt-2">
-            Thank you for purchasing <strong className="text-white">{product.title}</strong>. Your digital bundle and license receipt have been dispatched to your email.
+            Your purchase of <strong className="text-white">{product.title}</strong> is confirmed. Download your file below or anytime from your Library.
           </p>
         </div>
 
@@ -161,7 +190,7 @@ export default function SuccessView({
             {isDownloading ? (
               <>
                 <Loader2 className="w-6 h-6 animate-spin" />
-                Generating Secure Link...
+                Preparing Download...
               </>
             ) : downloadStats && downloadStats.remaining <= 0 ? (
               <>
@@ -171,7 +200,7 @@ export default function SuccessView({
             ) : (
               <>
                 <Download className="w-6 h-6 animate-bounce" />
-                {downloadComplete ? "Re-Download ZIP Bundle" : "Download ZIP Bundle (Instant)"}
+                {downloadComplete ? "Download Again" : "Download File"}
               </>
             )}
           </button>
@@ -185,7 +214,7 @@ export default function SuccessView({
 
           {downloadComplete && downloadStats && (
             <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 font-medium space-y-1">
-              <div>✓ Temporary signed download started! Check your device Downloads folder.</div>
+              <div>✓ Download started! Check your device Downloads folder.</div>
               <div className="text-[11px] text-slate-300 font-mono">
                 Downloads used: {downloadStats.used}/{MAX_DOWNLOADS} ({downloadStats.remaining} remaining)
               </div>
@@ -194,8 +223,62 @@ export default function SuccessView({
 
           <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
             <FileArchive className="w-4 h-4 text-[#FFB800]" />
-            <span>Includes: {product.downloadSize} • Max {MAX_DOWNLOADS} Secure Downloads</span>
+            <span>{product.downloadSize} • Up to {MAX_DOWNLOADS} downloads</span>
           </div>
+        </div>
+
+        {/* Post-Purchase Design Rating + Feedback Survey */}
+        <div className="max-w-md mx-auto pt-4 border-t border-[rgba(22,44,153,0.3)] space-y-4">
+          <div className="p-4 rounded-2xl bg-[#0a0e29]/80 border border-[rgba(22,44,153,0.35)] space-y-2.5">
+            <p className="text-xs font-bold text-white">Rate This Design</p>
+            <p className="text-[11px] text-slate-400">
+              Your rating updates the live score for <span className="text-slate-200">{product.title}</span> on the store.
+            </p>
+            <div className="flex items-center justify-center gap-2 py-1">
+              {[1, 2, 3, 4, 5].map((star) => {
+                const active = (hoverRating || selectedRating) >= star;
+                return (
+                  <button
+                    key={star}
+                    type="button"
+                    disabled={isSubmittingRating}
+                    onMouseEnter={() => setHoverRating(star)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    onClick={() => handleRateDesign(star)}
+                    className="p-1 transition-transform hover:scale-110 disabled:opacity-50 cursor-pointer"
+                    title={`Rate ${star} star${star > 1 ? "s" : ""}`}
+                  >
+                    <Star
+                      className={`w-6 h-6 transition-colors ${
+                        active ? "fill-[#FFB800] text-[#FFB800]" : "text-slate-600"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+            {ratingSaved && (
+              <p className="text-[11px] text-emerald-400 font-medium">
+                ✓ Thanks! Your {selectedRating}/5 rating has been recorded.
+              </p>
+            )}
+            {ratingError && (
+              <p className="text-[11px] text-rose-400">{ratingError}</p>
+            )}
+          </div>
+
+          <a
+            href="https://themes.johnadtradersgroup.name.ng/feedback"
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#111633]/80 hover:bg-[#162c99]/30 border border-[rgba(22,44,153,0.35)] text-xs text-slate-200 transition group"
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <MessageSquare className="w-4 h-4 text-[#1BA657]" />
+              Got 1 minute? Share feedback in our short survey
+            </span>
+            <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-white shrink-0" />
+          </a>
         </div>
 
       </div>
@@ -205,10 +288,10 @@ export default function SuccessView({
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Layers className="w-5 h-5 text-[#1BA657]" />
-            Step-by-Step Installation Guides
+            How to Install
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Follow the tailored setup instructions below for your specific device operating system.
+            Choose your device below for quick setup instructions.
           </p>
         </div>
 
@@ -254,40 +337,37 @@ export default function SuccessView({
           
           {activeTab === "ios" && (
             <div className="space-y-3">
-              <h3 className="font-bold text-white text-base text-[#1BA657]">iOS Icon & Wallpaper Installation</h3>
+              <h3 className="font-bold text-white text-base text-[#1BA657]">iPhone & iPad Setup</h3>
               <ol className="list-decimal list-inside space-y-2.5 text-slate-300 leading-relaxed">
-                <li>Unzip the downloaded <strong>.ZIP</strong> file into your Files app on iPhone or iPad.</li>
-                <li>Save all 4K Wallpapers to your Photos app and set as your Home/Lockscreen background.</li>
-                <li>Open the native <strong>Shortcuts App</strong>, tap the <strong>+</strong> button, then select <em>Open App</em>.</li>
-                <li>Select your chosen app (e.g. MetaTrader, Binance, WhatsApp).</li>
-                <li>Tap the Share icon & select <strong>Add to Home Screen</strong>.</li>
-                <li>Tap the icon preview, choose <em>Choose Photo</em>, and select the corresponding custom JTG icon image.</li>
-                <li>Repeat for your favorite app icons to complete your dark luxury setup!</li>
+                <li>If you downloaded a <strong>.ZIP</strong> file, tap it in the <strong>Files</strong> app to unzip it.</li>
+                <li>Save the wallpapers to <strong>Photos</strong> and set them in <em>Settings → Wallpaper</em>.</li>
+                <li>For theme icons: open the <strong>Shortcuts</strong> app, tap <strong>+</strong>, and choose <em>Open App</em>.</li>
+                <li>Pick the app you want to customize (e.g. MetaTrader, Binance, WhatsApp).</li>
+                <li>Tap Share → <strong>Add to Home Screen</strong>, tap the icon, choose <em>Choose Photo</em>, and pick your JTG icon.</li>
               </ol>
             </div>
           )}
 
           {activeTab === "android" && (
             <div className="space-y-3">
-              <h3 className="font-bold text-white text-base text-[#1BA657]">Android Launcher & Icon Pack Guide</h3>
+              <h3 className="font-bold text-white text-base text-[#1BA657]">Android Setup</h3>
               <ol className="list-decimal list-inside space-y-2.5 text-slate-300 leading-relaxed">
-                <li>Extract the downloaded <strong>.ZIP</strong> archive using your preferred File Manager.</li>
-                <li>Set the OLED wallpapers via Android Home Screen Settings.</li>
-                <li>Install a launcher supporting custom icon replacement (such as <strong>Nova Launcher</strong>, <strong>Lawnchair</strong>, or <strong>Smart Launcher</strong>).</li>
-                <li>Long press any app icon on your home screen, select <em>Edit</em>, tap the icon image, and select <em>From Gallery / Files</em>.</li>
-                <li>Pick the high-resolution PNG icon from the unzipped JTG Icons folder.</li>
+                <li>If you downloaded a <strong>.ZIP</strong> file, extract it using your File Manager.</li>
+                <li>Open your Gallery or Files app to set the wallpaper on your Home or Lock screen.</li>
+                <li>For custom app icons, use a launcher like <strong>Nova Launcher</strong>, <strong>Lawnchair</strong>, or <strong>Smart Launcher</strong>.</li>
+                <li>Long-press an app icon → <em>Edit</em> → tap the icon → select the JTG icon from your extracted folder.</li>
               </ol>
             </div>
           )}
 
           {activeTab === "desktop" && (
             <div className="space-y-3">
-              <h3 className="font-bold text-white text-base text-[#1BA657]">macOS & Windows Customization</h3>
+              <h3 className="font-bold text-white text-base text-[#1BA657]">Mac & Windows Setup</h3>
               <ol className="list-decimal list-inside space-y-2.5 text-slate-300 leading-relaxed">
-                <li>Unzip the master archive on your Mac or PC.</li>
-                <li><strong>Wallpapers:</strong> Right-click any 4K/8K image file and select <em>Set Desktop Picture</em> (macOS) or <em>Set as desktop background</em> (Windows).</li>
-                <li><strong>macOS Folders:</strong> Right-click a folder → <em>Get Info</em> → Drag & drop the custom `.icns` file onto the folder icon in the top left.</li>
-                <li><strong>Windows Folders:</strong> Right-click folder → <em>Properties</em> → <em>Customize</em> → <em>Change Icon</em> → Browse for `.ico` file.</li>
+                <li>If you downloaded a <strong>.ZIP</strong> file, extract it on your Mac or PC.</li>
+                <li><strong>Wallpapers:</strong> Right-click the image and choose <em>Set Desktop Picture</em> (Mac) or <em>Set as desktop background</em> (Windows).</li>
+                <li><strong>Mac Folders:</strong> Right-click a folder → <em>Get Info</em> → drag your custom icon onto the top-left folder icon.</li>
+                <li><strong>Windows Folders:</strong> Right-click a folder → <em>Properties</em> → <em>Customize</em> → <em>Change Icon</em>.</li>
               </ol>
             </div>
           )}

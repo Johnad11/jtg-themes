@@ -17,7 +17,7 @@ export const loadPaystackScript = () => {
 };
 
 /**
- * Trigger Paystack Inline checkout with fallback sandbox modal simulation
+ * Trigger Paystack Inline checkout
  */
 export const triggerPaystackCheckout = async ({
   email,
@@ -25,14 +25,18 @@ export const triggerPaystackCheckout = async ({
   product,
   publicKey =
     import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ||
-    import.meta.env.PAYSTACK_PUBLIC_KEY ||
-    "pk_test_79b8c13a103619cfaeb2acdeaf3cc474cdd849f8",
+    import.meta.env.PAYSTACK_PUBLIC_KEY,
   onSuccess,
   onClose,
   onError
 }) => {
-  const isLoaded = await loadPaystackScript();
+  if (!publicKey) {
+    console.error("Paystack public key is not configured.");
+    if (onError) onError(new Error("Payment gateway is not configured. Please contact support."));
+    return;
+  }
 
+  const isLoaded = await loadPaystackScript();
   const reference = `TRX-JTG-${Math.floor(100000 + Math.random() * 900000)}-${Date.now().toString().slice(-4)}`;
   const amountInKobo = Math.round(amountNGN * 100);
 
@@ -40,7 +44,7 @@ export const triggerPaystackCheckout = async ({
     try {
       const handler = window.PaystackPop.setup({
         key: publicKey,
-        email: email || "customer@jtgthemes.com",
+        email,
         amount: amountInKobo,
         currency: "NGN",
         ref: reference,
@@ -59,8 +63,6 @@ export const triggerPaystackCheckout = async ({
           ]
         },
         callback: (response) => {
-          // Callback after successful payment
-          console.log("Paystack payment successful!", response);
           onSuccess({
             reference: response.reference || reference,
             status: "success",
@@ -75,23 +77,12 @@ export const triggerPaystackCheckout = async ({
       });
       handler.openIframe();
     } catch (err) {
-      console.warn("Paystack script error, falling back to sandbox mode:", err);
-      simulateSandboxPayment({ email, amountNGN, product, reference, onSuccess });
+      console.error("Paystack checkout error:", err);
+      if (onError) onError(err);
     }
   } else {
-    // Fallback: Sandbox payment simulation
-    simulateSandboxPayment({ email, amountNGN, product, reference, onSuccess });
+    const loadErr = new Error("Unable to load Paystack checkout. Please check your connection or disable ad blockers and try again.");
+    console.error(loadErr.message);
+    if (onError) onError(loadErr);
   }
-};
-
-const simulateSandboxPayment = ({ email, amountNGN, product, reference, onSuccess }) => {
-  setTimeout(() => {
-    onSuccess({
-      reference: reference,
-      status: "success",
-      transaction: `SIM-${Math.floor(Math.random() * 10000000)}`,
-      product,
-      email: email || "trader@jtgthemes.com"
-    });
-  }, 1200);
 };

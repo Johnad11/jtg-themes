@@ -1,5 +1,5 @@
 import React from "react";
-import { ShieldCheck, Mail, ArrowUpRight } from "lucide-react";
+import { ShieldCheck, Mail, ArrowUpRight, MessageSquare } from "lucide-react";
 
 export default function Footer({ onResetFilters }) {
   return (
@@ -16,35 +16,34 @@ export default function Footer({ onResetFilters }) {
               <span className="font-extrabold text-xl text-white">JTG Themes</span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Elevate your gadgets with sleek, handcrafted wallpapers and themes from Johnad Traders Group. Instant delivery of OLED wallpapers, app icons, and custom lockscreen widgets.
+              Original wallpapers, icons, and device theme packs by Johnad Traders Group. Instant download after checkout.
             </p>
             <div className="flex items-center gap-2 text-xs text-slate-300 font-semibold pt-1">
               <ShieldCheck className="w-4 h-4 text-[#1BA657]" />
-              <span>Instant Automated Delivery</span>
+              <span>Instant Download After Payment</span>
             </div>
           </div>
 
           {/* Compatibility */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-              Device Compatibility
+              Supported Devices
             </h4>
             <ul className="space-y-2 text-xs">
-              <li><span className="text-slate-300">iPhone / iOS Shortcuts & Widgets</span></li>
-              <li><span className="text-slate-300">Android Nova & Standalone Icon Packs</span></li>
-              <li><span className="text-slate-300">iPad & Android Tablet Wallpapers</span></li>
-              <li><span className="text-slate-300">macOS Dynamic 4K/8K Wallpapers</span></li>
-              <li><span className="text-slate-300">Windows 10/11 Dark Terminal Setups</span></li>
+              <li><span className="text-slate-300">iPhone & iPad</span></li>
+              <li><span className="text-slate-300">Android Phones & Tablets</span></li>
+              <li><span className="text-slate-300">Mac (macOS)</span></li>
+              <li><span className="text-slate-300">Windows PC</span></li>
             </ul>
           </div>
 
           {/* Contact & Support Section */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-              Contact & Support
+              Support
             </h4>
             <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Have questions or need assistance setting up your themes? Reach out directly through any of our official channels:
+              Need help with an order or setup? Reach us on Discord or by email:
             </p>
 
             <div className="space-y-2.5">
@@ -75,13 +74,27 @@ export default function Footer({ onResetFilters }) {
                 </div>
                 <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors shrink-0 ml-2" />
               </a>
+
+              {/* Feedback Survey Button */}
+              <a
+                href="https://themes.johnadtradersgroup.name.ng/feedback"
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#1BA657]/10 hover:bg-[#1BA657]/20 border border-[#1BA657]/35 text-white text-xs font-bold transition shadow-sm group"
+              >
+                <div className="flex items-center gap-2.5 truncate">
+                  <MessageSquare className="w-4 h-4 text-[#1BA657] group-hover:scale-110 transition-transform shrink-0" />
+                  <span className="truncate">Quick Feedback Survey</span>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors shrink-0 ml-2" />
+              </a>
             </div>
           </div>
 
         </div>
 
         <div className="mt-12 pt-6 border-t border-slate-800 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>© {new Date().getFullYear()} Johnad Traders Group • JTG Themes. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Johnad Traders Group. All rights reserved. JTG Themes is a brand of Johnad Traders Group.</p>
           <div className="flex items-center gap-4">
             <a
               href="https://themes.johnadtradersgroup.name.ng/"

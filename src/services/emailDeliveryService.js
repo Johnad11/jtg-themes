@@ -33,8 +33,8 @@ export const sendThemeDeliveryEmail = ({ orderData, product, email, reference })
       <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #0a0e29; color: #f8fafc; padding: 32px 20px; max-width: 600px; margin: 0 auto; border-radius: 16px; border: 1px solid rgba(22, 44, 153, 0.4);">
         <div style="text-align: center; margin-bottom: 24px;">
           <img src="${OFFICIAL_SITE_URL}/logo.png" alt="JTG Themes" style="width: 56px; height: 56px; margin: 0 auto 12px; display: block;" />
-          <h1 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 0;">Payment Confirmed!</h1>
-          <p style="color: #94a3b8; font-size: 14px; margin: 6px 0 0;">Your digital workspace bundle is ready for immediate download.</p>
+          <h1 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 0;">Order Confirmed</h1>
+          <p style="color: #94a3b8; font-size: 14px; margin: 6px 0 0;">Thank you for your purchase. Your download is ready in your JTG Library.</p>
         </div>
 
         <div style="background-color: #111633; border: 1px solid rgba(27, 166, 87, 0.4); border-radius: 12px; padding: 20px; margin-bottom: 24px;">
@@ -49,25 +49,25 @@ export const sendThemeDeliveryEmail = ({ orderData, product, email, reference })
 
         <div style="text-align: center; margin-bottom: 28px;">
           <a href="${downloadUrl}" style="background: linear-gradient(135deg, #1BA657 0%, #108542 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; display: inline-block; box-shadow: 0 4px 20px rgba(27,166,87,0.4);">
-            Open Your JTG Library / Download
+            Open My Library & Download
           </a>
           <p style="color: #64748b; font-size: 11px; margin-top: 10px;">
-            Protected under JTG Personal Use License • Up to 5 secure downloads (temporary signed links) via your JTG account Library.
+            Personal Use License • Up to 5 downloads per purchase via your JTG account Library.
           </p>
         </div>
 
         <div style="border-top: 1px solid rgba(22, 44, 153, 0.3); padding-top: 20px; font-size: 12px; color: #94a3b8;">
-          <h3 style="color: #ffffff; font-size: 13px; margin-top: 0;">Quick Setup Instructions:</h3>
+          <h3 style="color: #ffffff; font-size: 13px; margin-top: 0;">Quick Setup:</h3>
           <ul style="padding-left: 18px; margin: 8px 0;">
-            <li><strong>iOS (iPhone/iPad):</strong> Unzip file in Files app & apply icons via Apple Shortcuts.</li>
-            <li><strong>Android:</strong> Apply icons via Nova / Lawnchair Launcher settings.</li>
-            <li><strong>macOS/PC:</strong> Right click folder > Get Info > replace icon with included .icns/.ico files.</li>
+            <li><strong>iPhone/iPad:</strong> Unzip in the Files app, save wallpapers to Photos, or set icons via Shortcuts.</li>
+            <li><strong>Android:</strong> Extract in your File Manager and set as wallpaper (or apply icons via Nova / Lawnchair).</li>
+            <li><strong>Mac/PC:</strong> Extract the folder and right-click any image to set your desktop wallpaper.</li>
           </ul>
         </div>
 
         <div style="text-align: center; margin-top: 28px; border-top: 1px solid #1e293b; padding-top: 16px; font-size: 11px; color: #64748b;">
-          © ${new Date().getFullYear()} JTG Themes. All rights reserved.<br />
-          Need assistance? Reply directly to this email or visit our Discord setup channel.
+          © ${new Date().getFullYear()} Johnad Traders Group. All rights reserved. JTG Themes is a brand of Johnad Traders Group.<br />
+          Need help? Reply to this email or join our Discord community.
         </div>
       </div>
     `

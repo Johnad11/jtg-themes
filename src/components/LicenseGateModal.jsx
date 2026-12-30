@@ -80,7 +80,7 @@ export default function LicenseGateModal({ isOpen, onClose, onAccept, product })
               </p>
               <p>
                 <span className="text-white font-bold">6. DOWNLOAD LIMITS: </span>
-                Each purchase allows a maximum of 5 secure downloads. Links expire 48 hours after generation.
+                Each purchase allows a maximum of 5 secure downloads. Generated links are temporary and expire shortly after use.
               </p>
               <p>
                 <span className="text-white font-bold">7. LEGAL ACTION: </span>

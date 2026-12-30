@@ -1,27 +1,31 @@
 /**
- * JTG Themes — Secure Download URL Generator
+ * JTG Themes — Secure Download URL Generator (GitHub Private Releases)
  * Vercel Serverless Function: /api/get-download-url
  *
- * Validates purchase in Firestore, checks buyer email & download limits,
- * then generates a time-limited Firebase Storage signed URL.
+ * 1. Validates purchase in Firestore (order ref, productId, buyer email, 5-download cap).
+ * 2. Fetches the matching release asset (<productId>.zip) from a PRIVATE GitHub repo.
+ * 3. Returns GitHub's short-lived signed CDN redirect URL directly to the buyer's browser
+ *    (your GitHub token is never exposed to the client, and Vercel never proxies the ZIP).
  *
  * Required Environment Variables (set in Vercel dashboard):
- *   FIREBASE_PROJECT_ID      — your Firebase project ID
- *   FIREBASE_CLIENT_EMAIL    — service account client email
- *   FIREBASE_PRIVATE_KEY     — service account private key (with \n newlines)
- *   FIREBASE_STORAGE_BUCKET  — e.g. jtg-journal.firebasestorage.app
+ *   FIREBASE_PROJECT_ID    — your Firebase project ID (e.g. jtg-journal)
+ *   FIREBASE_CLIENT_EMAIL  — Firebase service account client email
+ *   FIREBASE_PRIVATE_KEY   — Firebase service account private key (with \n newlines)
+ *   GITHUB_ASSETS_REPO     — private repo in "owner/repo" format (e.g. johnad/jtg-themes-assets)
+ *   GITHUB_ASSETS_TOKEN    — fine-grained PAT with Contents: Read-only on that repo
+ *
+ * Optional Environment Variable:
+ *   GITHUB_ASSETS_TAG      — release tag to read from (defaults to "latest" release)
  */
 
 import { initializeApp, getApps, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
 
-function getFirebaseAdmin() {
+function getAdminDb() {
   if (!getApps().length) {
     const projectId = process.env.FIREBASE_PROJECT_ID;
     const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
     const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-    const storageBucket = process.env.FIREBASE_STORAGE_BUCKET || "jtg-journal.firebasestorage.app";
 
     if (!projectId || !clientEmail || !privateKey) {
       throw new Error("Firebase Admin environment variables are not configured.");
@@ -33,24 +37,92 @@ function getFirebaseAdmin() {
         clientEmail,
         privateKey,
       }),
-      storageBucket,
     });
   }
 
-  return {
-    db: getFirestore(),
-    storage: getStorage(),
-  };
+  return getFirestore();
 }
 
 const MAX_DOWNLOADS = 5;
-const LINK_EXPIRY_MS = 48 * 60 * 60 * 1000; // 48 hours in milliseconds
 const ALLOWED_ORIGINS = [
   "https://themes.johnadtradersgroup.name.ng",
   "https://www.themes.johnadtradersgroup.name.ng",
   "http://localhost:5173",
-  "http://localhost:3000"
+  "http://localhost:3000",
 ];
+
+/**
+ * Resolve a private GitHub release asset to a short-lived signed download URL.
+ */
+async function getGitHubSignedAssetUrl(productId) {
+  const repo = process.env.GITHUB_ASSETS_REPO?.trim();
+  const token = process.env.GITHUB_ASSETS_TOKEN?.trim();
+  const tag = process.env.GITHUB_ASSETS_TAG?.trim();
+
+  if (!repo || !token) {
+    const err = new Error("GitHub assets storage is not configured yet.");
+    err.statusCode = 500;
+    throw err;
+  }
+
+  const ghHeaders = {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "jtg-themes-store",
+  };
+
+  // Use specified tag or fall back to latest release
+  const releaseEndpoint = tag
+    ? `https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`
+    : `https://api.github.com/repos/${repo}/releases/latest`;
+
+  const releaseRes = await fetch(releaseEndpoint, { headers: ghHeaders });
+  if (!releaseRes.ok) {
+    const err = new Error(
+      releaseRes.status === 404
+        ? "Assets release not found in GitHub repository."
+        : "Could not access private assets repository."
+    );
+    err.statusCode = releaseRes.status === 404 ? 404 : 502;
+    throw err;
+  }
+
+  const release = await releaseRes.json();
+  const expectedFilename = `${productId}.zip`.toLowerCase();
+  const asset = (release.assets || []).find(
+    (a) => a.name?.toLowerCase() === expectedFilename
+  );
+
+  if (!asset) {
+    const err = new Error(
+      "File not yet available in storage. Please check back shortly or contact nwabuezejohnad11@gmail.com."
+    );
+    err.statusCode = 404;
+    throw err;
+  }
+
+  // Request the binary asset with redirect: "manual" to capture GitHub's signed CDN Location URL
+  const assetRes = await fetch(asset.url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/octet-stream",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "jtg-themes-store",
+    },
+    redirect: "manual",
+  });
+
+  const signedUrl = assetRes.headers.get("location");
+  if (!signedUrl || (assetRes.status !== 301 && assetRes.status !== 302 && assetRes.status !== 307)) {
+    const err = new Error("Failed to generate temporary download link from GitHub.");
+    err.statusCode = 502;
+    throw err;
+  }
+
+  return signedUrl;
+}
 
 export default async function handler(req, res) {
   const origin = req.headers.origin;
@@ -77,7 +149,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { db, storage } = getFirebaseAdmin();
+    const db = getAdminDb();
     const orderRef = db.collection("orders").doc(reference);
 
     // ── Step 1: Verify order, product match, email, and download limit inside a transaction ──
@@ -154,25 +226,8 @@ export default async function handler(req, res) {
       return res.status(txResult.status).json(txResult.body);
     }
 
-    // ── Step 2: Check Firebase Storage file & generate signed URL ──
-    // Files must be uploaded to Storage at: products/{productId}/{productId}.zip
-    const bucket = storage.bucket();
-    const filePath = `products/${productId}/${productId}.zip`;
-    const file = bucket.file(filePath);
-
-    const [exists] = await file.exists();
-    if (!exists) {
-      return res.status(404).json({
-        error: "File not yet available in storage. Please check back shortly or contact nwabuezejohnad11@gmail.com.",
-      });
-    }
-
-    const expiresAt = Date.now() + LINK_EXPIRY_MS;
-    const [signedUrl] = await file.getSignedUrl({
-      action: "read",
-      expires: expiresAt,
-      responseDisposition: `attachment; filename="${productId}.zip"`,
-    });
+    // ── Step 2: Get short-lived signed download URL from private GitHub release ──
+    const signedUrl = await getGitHubSignedAssetUrl(productId);
 
     // ── Step 3: Increment download counter in Firestore only after URL generation succeeds ──
     await orderRef.update({
@@ -186,12 +241,16 @@ export default async function handler(req, res) {
       url: signedUrl,
       downloadsUsed: txResult.nextCount,
       downloadsRemaining: MAX_DOWNLOADS - txResult.nextCount,
-      expiresIn: "48 hours",
+      expiresIn: "5 minutes",
     });
   } catch (err) {
     console.error("[JTG Download URL Error]", err);
-    return res.status(500).json({
-      error: "Server error while generating your link. Please try again or contact nwabuezejohnad11@gmail.com.",
+    const status = err.statusCode || 500;
+    return res.status(status).json({
+      error:
+        err.statusCode
+          ? err.message
+          : "Server error while generating your link. Please try again or contact nwabuezejohnad11@gmail.com.",
     });
   }
 }

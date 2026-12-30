@@ -52,7 +52,7 @@ export const sendThemeDeliveryEmail = ({ orderData, product, email, reference })
             Open Your JTG Library / Download
           </a>
           <p style="color: #64748b; font-size: 11px; margin-top: 10px;">
-            Protected under JTG Personal Use License • Up to 5 secure downloads (48-hr signed links) via your JTG account Library.
+            Protected under JTG Personal Use License • Up to 5 secure downloads (temporary signed links) via your JTG account Library.
           </p>
         </div>
 

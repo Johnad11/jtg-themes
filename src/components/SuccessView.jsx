@@ -185,7 +185,7 @@ export default function SuccessView({
 
           {downloadComplete && downloadStats && (
             <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 font-medium space-y-1">
-              <div>✓ Signed 48-hour download started! Check your device Downloads folder.</div>
+              <div>✓ Temporary signed download started! Check your device Downloads folder.</div>
               <div className="text-[11px] text-slate-300 font-mono">
                 Downloads used: {downloadStats.used}/{MAX_DOWNLOADS} ({downloadStats.remaining} remaining)
               </div>

@@ -97,7 +97,7 @@ export default function UserLibraryDrawer({ isOpen, onClose }) {
                 <p className="text-[11px] text-slate-400 leading-relaxed">
                   Each product allows up to{" "}
                   <span className="text-white font-bold">{MAX_DOWNLOADS} secure downloads</span>.
-                  Links expire after 48 hrs. Email{" "}
+                  Links are temporary and expire shortly after generation. Email{" "}
                   <span className="text-[#1BA657]">nwabuezejohnad11@gmail.com</span> to request a reset.
                 </p>
               </div>

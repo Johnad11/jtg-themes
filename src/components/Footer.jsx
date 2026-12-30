@@ -1,7 +1,7 @@
 import React from "react";
 import { ShieldCheck, Mail, ArrowUpRight, MessageSquare } from "lucide-react";
 
-export default function Footer({ onResetFilters }) {
+export default function Footer({ onResetFilters, onOpenLegal }) {
   return (
     <footer className="mt-20 border-t border-[rgba(22,44,153,0.35)] bg-[#070a1e]/90 text-slate-400">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -95,10 +95,31 @@ export default function Footer({ onResetFilters }) {
 
         <div className="mt-12 pt-6 border-t border-slate-800 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>© {new Date().getFullYear()} Johnad Traders Group. All rights reserved. JTG Themes is a brand of Johnad Traders Group.</p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => onOpenLegal?.("privacy")}
+              className="text-slate-400 hover:text-[#1BA657] transition-colors cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenLegal?.("terms")}
+              className="text-slate-400 hover:text-[#1BA657] transition-colors cursor-pointer"
+            >
+              Terms of Service
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenLegal?.("refund")}
+              className="text-slate-400 hover:text-[#1BA657] transition-colors cursor-pointer"
+            >
+              Refund Policy
+            </button>
             <a
               href="https://themes.johnadtradersgroup.name.ng/"
-              className="text-slate-400 hover:text-[#1BA657] transition-colors"
+              className="text-slate-500 hover:text-[#1BA657] transition-colors"
             >
               themes.johnadtradersgroup.name.ng
             </a>

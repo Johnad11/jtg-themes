@@ -11,6 +11,7 @@ import AuthModal from "./components/AuthModal";
 import UserLibraryDrawer from "./components/UserLibraryDrawer";
 import EmailPreviewModal from "./components/EmailPreviewModal";
 import LicenseGateModal from "./components/LicenseGateModal";
+import LegalModal from "./components/LegalModal";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PRODUCTS } from "./data/themesData";
 import { triggerPaystackCheckout, getPendingPayment, clearPendingPayment } from "./services/paystackService";
@@ -214,6 +215,7 @@ function MainStoreApp() {
   const [activeDeliveredEmail, setActiveDeliveredEmail] = useState(null);
   const [pendingCheckout, setPendingCheckout] = useState(null);
   const [authResumeCheckout, setAuthResumeCheckout] = useState(null);
+  const [legalTab, setLegalTab] = useState(null);
   const [productStats, setProductStats] = useState({});
 
   const refreshProductStats = async () => {
@@ -898,8 +900,15 @@ function MainStoreApp() {
         product={pendingCheckout?.displayProduct}
       />
 
+      {/* Legal Policies Modal (Privacy, Terms, Refund) */}
+      <LegalModal
+        activeTab={legalTab}
+        onChangeTab={setLegalTab}
+        onClose={() => setLegalTab(null)}
+      />
+
       {/* Footer */}
-      <Footer onResetFilters={handleResetFilters} />
+      <Footer onResetFilters={handleResetFilters} onOpenLegal={(tab) => setLegalTab(tab)} />
     </div>
   );
 }

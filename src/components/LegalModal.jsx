@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { X, Shield, FileText, RotateCcw } from "lucide-react";
+import { useDialogA11y } from "../hooks/useDialogA11y";
+import { usePresence } from "../hooks/usePresence";
 
 const TABS = [
   { id: "privacy", label: "Privacy Policy", icon: Shield },
@@ -8,47 +10,68 @@ const TABS = [
 ];
 
 export default function LegalModal({ activeTab, onChangeTab, onClose }) {
-  if (!activeTab) return null;
+  const [cachedTab, setCachedTab] = useState(activeTab);
+  useEffect(() => {
+    if (activeTab) setCachedTab(activeTab);
+  }, [activeTab]);
+
+  const { shouldRender, state } = usePresence(Boolean(activeTab), 210);
+  const dialogRef = useDialogA11y(Boolean(activeTab), onClose);
+  if (!shouldRender || !cachedTab) return null;
+  const displayTab = activeTab || cachedTab;
 
   const currentYear = new Date().getFullYear();
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+    <div
+      data-state={state}
+      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md overlay-backdrop"
+    >
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative w-full max-w-2xl bg-[#0a0e29] border border-[rgba(22,44,153,0.4)] rounded-3xl shadow-[0_0_60px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[90vh]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="legal-modal-title"
+        data-state={state}
+        tabIndex={-1}
+        className="relative w-full max-w-2xl bg-[#0a0e29] border border-[rgba(30,58,138,0.45)] rounded-3xl shadow-[0_0_60px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[90vh] focus:outline-none dialog-panel"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[rgba(22,44,153,0.3)] bg-[#111633]/70">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[rgba(30,58,138,0.35)] bg-[#111633]/70">
           <div>
-            <h2 className="text-sm font-extrabold text-white uppercase tracking-wider">
-              JTG Themes Legal & Policies
+            <h2 id="legal-modal-title" className="text-sm font-extrabold text-white uppercase tracking-wider">
+              JTG Themes Legal &amp; Policies
             </h2>
             <p className="text-[11px] text-slate-400">
               Johnad Traders Group • Last updated December {currentYear}
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            aria-label="Close legal policy modal"
+            className="min-w-11 min-h-11 flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Policy Tabs */}
-        <div className="px-6 pt-4 pb-2 flex flex-wrap gap-2 border-b border-slate-800/80 bg-[#0d1230]">
+        <div className="px-4 sm:px-6 pt-3.5 pb-2.5 flex flex-wrap gap-2 border-b border-slate-800/80 bg-[#0d1230]">
           {TABS.map((tab) => {
             const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
+            const isActive = displayTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => onChangeTab(tab.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                className={`px-3.5 min-h-11 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
                   isActive
-                    ? "bg-[#1BA657] text-white shadow-[0_0_15px_rgba(27,166,87,0.35)]"
-                    : "bg-[#111633] text-slate-300 hover:text-white border border-slate-800"
+                    ? "bg-[#127A3E] text-white border border-[#1BA657]/70"
+                    : "bg-[#111633] text-slate-200 hover:text-white border border-slate-800"
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -60,7 +83,7 @@ export default function LegalModal({ activeTab, onChangeTab, onClose }) {
 
         {/* Body */}
         <div className="p-6 overflow-y-auto space-y-5 text-xs text-slate-300 leading-relaxed">
-          {activeTab === "privacy" && (
+          {displayTab === "privacy" && (
             <div className="space-y-4">
               <div>
                 <h3 className="text-base font-extrabold text-white mb-1">Privacy Policy</h3>

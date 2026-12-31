@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { X, Lock, Mail, User, AtSign, ArrowRight, ShieldCheck, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+import { X, Lock, Mail, User, AtSign, ArrowRight, ShieldCheck, Loader2, CheckCircle2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useDialogA11y } from "../hooks/useDialogA11y";
+import { usePresence } from "../hooks/usePresence";
 
 export default function AuthModal({ isOpen, onClose, onSuccess }) {
   const {
@@ -25,9 +27,29 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   const [usernameStatus, setUsernameStatus] = useState({ state: "idle", message: "" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [infoMessage, setInfoMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const canDismiss = !(needsUsername && currentUser);
+
+  const resetFormState = useCallback(() => {
+    setError("");
+    setInfoMessage("");
+    setNeedsUsernameStep(false);
+    setShowPassword(false);
+    setUsernameStatus({ state: "idle", message: "" });
+  }, []);
+
+  const handleClose = useCallback(() => {
+    if (!canDismiss) return;
+    resetFormState();
+    onClose();
+  }, [canDismiss, resetFormState, onClose]);
+
+  const { shouldRender, state } = usePresence(isOpen, 210);
+  const dialogRef = useDialogA11y(isOpen, handleClose, canDismiss);
 
   // Pre-fill suggested username when an existing JTG Themes user needs to confirm/pick one
   useEffect(() => {
@@ -88,20 +110,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
     };
   }, [username, isSignUp, activeUsernameSetup, isOpen, checkUsernameAvailability]);
 
-  if (!isOpen) return null;
-
-  const resetFormState = () => {
-    setError("");
-    setInfoMessage("");
-    setNeedsUsernameStep(false);
-    setUsernameStatus({ state: "idle", message: "" });
-  };
-
-  const handleClose = () => {
-    if (needsUsername && currentUser) return;
-    resetFormState();
-    onClose();
-  };
+  if (!shouldRender) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -208,15 +217,28 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-md bg-[#0a0e29] border border-[rgba(22,44,153,0.4)] rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden">
+    <div
+      data-state={state}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md overlay-backdrop"
+    >
+      {canDismiss && <div className="fixed inset-0" onClick={handleClose} />}
+
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
+        data-state={state}
+        tabIndex={-1}
+        className="relative w-full max-w-md bg-[#0a0e29] border border-[rgba(30,58,138,0.45)] rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden focus:outline-none max-h-[92vh] flex flex-col dialog-panel"
+      >
         
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[rgba(22,44,153,0.3)] bg-[#111633]/60">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[rgba(30,58,138,0.35)] bg-[#111633]/70">
           <div className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="JTG Logo" className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(27,166,87,0.5)]" />
+            <img src="/logo.png" alt="JTG Logo" className="w-8 h-8 object-contain" />
             <div>
-              <h2 className="text-lg font-black text-white">
+              <h2 id="auth-modal-title" className="text-lg font-black text-white">
                 {activeUsernameSetup
                   ? "Choose Your JTG Username"
                   : isForgotPass
@@ -225,13 +247,15 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                   ? "Create JTG Account"
                   : "Sign In to JTG"}
               </h2>
-              <span className="text-[10px] text-slate-400 font-mono">Unified JTG Account</span>
+              <span className="text-[11px] text-slate-400 font-mono">Unified JTG Account</span>
             </div>
           </div>
-          {!(needsUsername && currentUser) && (
+          {canDismiss && (
             <button
+              type="button"
               onClick={handleClose}
-              className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              aria-label="Close sign in dialog"
+              className="min-w-11 min-h-11 flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -239,7 +263,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-4">
+        <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
           
           {/* Quick Google Sign In Button */}
           {!isForgotPass && !activeUsernameSetup && (
@@ -248,9 +272,9 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={isSubmitting}
-                className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-3 transition shadow-lg hover:shadow-xl cursor-pointer disabled:opacity-50"
+                className="w-full min-h-12 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-3 transition shadow-lg hover:shadow-xl cursor-pointer disabled:opacity-50"
               >
-                <svg className="w-4 h-4" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                   <path
                     fill="#4285F4"
                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -273,7 +297,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
 
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-px bg-slate-800" />
-                <span className="text-[11px] text-slate-500 uppercase tracking-widest font-mono">Or with Email</span>
+                <span className="text-[11px] text-slate-400 uppercase tracking-widest font-mono">Or with Email</span>
                 <div className="flex-1 h-px bg-slate-800" />
               </div>
 
@@ -282,8 +306,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 <button
                   type="button"
                   onClick={() => { setIsSignUp(false); setError(""); setInfoMessage(""); }}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold transition ${
-                    !isSignUp ? "bg-[#1BA657] text-white shadow-md" : "text-slate-400 hover:text-white"
+                  className={`flex-1 min-h-11 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    !isSignUp ? "bg-[#127A3E] text-white" : "text-slate-300 hover:text-white"
                   }`}
                 >
                   Sign In
@@ -291,8 +315,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 <button
                   type="button"
                   onClick={() => { setIsSignUp(true); setError(""); setInfoMessage(""); }}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold transition ${
-                    isSignUp ? "bg-[#1BA657] text-white shadow-md" : "text-slate-400 hover:text-white"
+                  className={`flex-1 min-h-11 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    isSignUp ? "bg-[#127A3E] text-white" : "text-slate-300 hover:text-white"
                   }`}
                 >
                   Create Account
@@ -302,13 +326,13 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400 leading-relaxed">
+            <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 leading-relaxed">
               {error}
             </div>
           )}
 
           {infoMessage && (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 leading-relaxed">
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 leading-relaxed">
               {infoMessage}
             </div>
           )}
@@ -316,18 +340,20 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {isSignUp && !isForgotPass && !activeUsernameSetup && (
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label htmlFor="auth-fullname" className="block text-xs font-semibold text-slate-300 mb-1">
                   Full Name
                 </label>
                 <div className="relative flex items-center">
                   <User className="w-4 h-4 text-slate-400 absolute left-3.5" />
                   <input
+                    id="auth-fullname"
                     type="text"
                     required
+                    autoComplete="name"
                     placeholder="Your full name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full py-2.5 pl-10 pr-4 rounded-xl bg-[#111633] border border-[#162c99]/40 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
+                    className="w-full min-h-11 pl-10 pr-4 rounded-xl bg-[#111633] border border-[#1e3a8a]/50 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#1BA657]"
                   />
                 </div>
               </div>
@@ -335,25 +361,27 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
 
             {((isSignUp && !isForgotPass) || activeUsernameSetup) && (
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label htmlFor="auth-username" className="block text-xs font-semibold text-slate-300 mb-1">
                   Unique JTG Username
                 </label>
                 <div className="relative flex items-center">
                   <AtSign className="w-4 h-4 text-slate-400 absolute left-3.5" />
                   <input
+                    id="auth-username"
                     type="text"
                     required
+                    autoComplete="username"
                     placeholder="e.g. john_fx"
                     value={username}
                     onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
                     maxLength={20}
-                    className="w-full py-2.5 pl-10 pr-9 rounded-xl bg-[#111633] border border-[#162c99]/40 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
+                    className="w-full min-h-11 pl-10 pr-9 rounded-xl bg-[#111633] border border-[#1e3a8a]/50 text-sm text-white font-mono placeholder-slate-400 focus:outline-none focus:border-[#1BA657]"
                   />
                   {usernameStatus.state === "checking" && (
                     <Loader2 className="w-4 h-4 text-slate-400 animate-spin absolute right-3" />
                   )}
                   {usernameStatus.state === "available" && (
-                    <CheckCircle2 className="w-4 h-4 text-[#1BA657] absolute right-3" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 absolute right-3" />
                   )}
                   {(usernameStatus.state === "taken" || usernameStatus.state === "invalid") && (
                     <AlertCircle className="w-4 h-4 text-rose-400 absolute right-3" />
@@ -363,17 +391,17 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                   <p
                     className={`text-[11px] mt-1 ${
                       usernameStatus.state === "available"
-                        ? "text-[#1BA657]"
+                        ? "text-emerald-400"
                         : usernameStatus.state === "checking"
-                        ? "text-slate-400"
+                        ? "text-slate-300"
                         : "text-rose-400"
                     }`}
                   >
                     {usernameStatus.message}
                   </p>
                 ) : (
-                  <p className="text-[10px] text-slate-500 mt-1">
-                    Shared across JTG Journal, JTG Ecosystem & JTG Themes (3–20 chars).
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Shared across JTG Journal, JTG Ecosystem &amp; JTG Themes (3–20 chars).
                   </p>
                 )}
               </div>
@@ -381,18 +409,20 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
 
             {!activeUsernameSetup && (
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label htmlFor="auth-email" className="block text-xs font-semibold text-slate-300 mb-1">
                   Email Address
                 </label>
                 <div className="relative flex items-center">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3.5" />
                   <input
+                    id="auth-email"
                     type="email"
                     required
+                    autoComplete="email"
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full py-2.5 pl-10 pr-4 rounded-xl bg-[#111633] border border-[#162c99]/40 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
+                    className="w-full min-h-11 pl-10 pr-4 rounded-xl bg-[#111633] border border-[#1e3a8a]/50 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#1BA657]"
                   />
                 </div>
               </div>
@@ -401,14 +431,14 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             {!isForgotPass && !activeUsernameSetup && (
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-300">
+                  <label htmlFor="auth-password" className="block text-xs font-semibold text-slate-300">
                     Password
                   </label>
                   {!isSignUp && (
                     <button
                       type="button"
                       onClick={() => { setIsForgotPass(true); setError(""); setInfoMessage(""); }}
-                      className="text-[11px] text-[#1BA657] hover:underline"
+                      className="text-xs text-emerald-400 hover:underline py-1 cursor-pointer"
                     >
                       Forgot?
                     </button>
@@ -417,13 +447,23 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 <div className="relative flex items-center">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5" />
                   <input
-                    type="password"
+                    id="auth-password"
+                    type={showPassword ? "text" : "password"}
                     required
+                    autoComplete={isSignUp ? "new-password" : "current-password"}
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full py-2.5 pl-10 pr-4 rounded-xl bg-[#111633] border border-[#162c99]/40 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#1BA657]"
+                    className="w-full min-h-11 pl-10 pr-11 rounded-xl bg-[#111633] border border-[#1e3a8a]/50 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#1BA657]"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-0 min-w-11 min-h-11 flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
             )}
@@ -431,7 +471,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             <button
               type="submit"
               disabled={isSubmitting || ((isSignUp || activeUsernameSetup) && usernameStatus.state === "taken")}
-              className="w-full py-3 rounded-xl glass-button-primary font-bold text-xs flex items-center justify-center gap-2 shadow-lg mt-2 cursor-pointer disabled:opacity-50"
+              className="w-full min-h-12 rounded-xl glass-button-primary font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg mt-2 cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>
@@ -462,7 +502,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                   resetFormState();
                   onClose();
                 }}
-                className="w-full text-center text-xs text-slate-400 hover:text-rose-400 pt-1 transition"
+                className="w-full min-h-11 text-center text-xs text-slate-300 hover:text-rose-400 transition cursor-pointer"
               >
                 Use a different account (Sign Out)
               </button>
@@ -472,7 +512,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
               <button
                 type="button"
                 onClick={() => { setIsForgotPass(false); setError(""); setInfoMessage(""); }}
-                className="w-full text-center text-xs text-slate-400 hover:text-white pt-1"
+                className="w-full min-h-11 text-center text-xs text-slate-300 hover:text-white cursor-pointer"
               >
                 ← Back to Sign In
               </button>
@@ -480,9 +520,9 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           </form>
 
           <div className="pt-3 border-t border-slate-800">
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#1BA657]" />
-              <span>One account across JTG Journal, Ecosystem & Themes</span>
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>One account across JTG Journal, Ecosystem &amp; Themes</span>
             </div>
           </div>
 

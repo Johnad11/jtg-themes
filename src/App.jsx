@@ -12,14 +12,21 @@ import UserLibraryDrawer from "./components/UserLibraryDrawer";
 import EmailPreviewModal from "./components/EmailPreviewModal";
 import LicenseGateModal from "./components/LicenseGateModal";
 import LegalModal from "./components/LegalModal";
+import SupportModal from "./components/SupportModal";
+import Pagination from "./components/Pagination";
+import { usePresence } from "./hooks/usePresence";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PRODUCTS } from "./data/themesData";
 import { triggerPaystackCheckout, getPendingPayment, clearPendingPayment } from "./services/paystackService";
-import { sendThemeDeliveryEmail } from "./services/emailDeliveryService";
+import { sendThemeDeliveryEmail, getSentEmails } from "./services/emailDeliveryService";
 import { fetchProductStats } from "./services/downloadService";
+import { evaluatePromoCode } from "./utils/promoHelper";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "./firebase";
-import { Sparkles, RefreshCw, Download, Star, X } from "lucide-react";
+import { Sparkles, RefreshCw, SearchX, Download, Star, X } from "lucide-react";
+
+const PAGE_SIZE_MOBILE = 9;
+const PAGE_SIZE_WIDE = 15;
 
 // Catalog Storefront View Component
 function CatalogStorefront({
@@ -35,6 +42,12 @@ function CatalogStorefront({
   setSortBy,
   handleResetFilters,
   filteredProducts,
+  currentPage,
+  totalPages,
+  pageSize,
+  pageDirection,
+  catalogTopRef,
+  onPageChange,
   onQuickView,
   onBuyNow,
   onAddToCart
@@ -46,29 +59,38 @@ function CatalogStorefront({
     "TRADER"
   ).toUpperCase();
 
+  const startIndex = (currentPage - 1) * pageSize;
+  const displayedProducts = filteredProducts.slice(startIndex, startIndex + pageSize);
+  const pageAnimClass =
+    pageDirection === "next"
+      ? "animate-page-next"
+      : pageDirection === "prev"
+      ? "animate-page-prev"
+      : "";
+
   return (
-    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
       {/* Sleek Compact Welcome Card */}
-      <section className="relative rounded-2xl p-6 sm:p-7 glass-panel border border-[rgba(22,44,153,0.35)] overflow-hidden shadow-lg">
+      <section className="relative rounded-2xl p-4 sm:p-6 glass-panel border border-[rgba(30,58,138,0.4)] overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-glow-orb-1 opacity-40 pointer-events-none" />
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-1.5">
-            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2 flex-wrap">
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="space-y-1">
+            <h1 className="text-lg sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2 flex-wrap">
               <span>WELCOME</span>
-              <span className="bg-gradient-to-r from-[#1BA657] via-emerald-400 to-[#FFB800] bg-clip-text text-transparent">
+              <span className="text-emerald-400">
                 {usernameDisplay}
               </span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Original wallpapers and theme packs for your phone, tablet, and desktop — by Johnad Traders Group.
+            <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed [text-wrap:balance]">
+              Original trading wallpapers and device packs for iPhone, Android, iPad, and desktop by Johnad Traders Group.
             </p>
           </div>
 
           {(storeSummary?.totalDownloads > 0 || storeSummary?.totalReviews > 0) && (
             <div className="flex items-center gap-3 shrink-0">
               {storeSummary.totalDownloads > 0 && (
-                <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(22,44,153,0.4)] flex items-center gap-2">
-                  <Download className="w-3.5 h-3.5 text-[#1BA657]" />
+                <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(30,58,138,0.4)] flex items-center gap-2">
+                  <Download className="w-3.5 h-3.5 text-emerald-400" />
                   <div className="text-xs">
                     <span className="font-extrabold text-white">{storeSummary.totalDownloads.toLocaleString()}</span>
                     <span className="text-slate-400 ml-1">downloads</span>
@@ -76,7 +98,7 @@ function CatalogStorefront({
                 </div>
               )}
               {storeSummary.totalReviews > 0 && (
-                <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(22,44,153,0.4)] flex items-center gap-2">
+                <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(30,58,138,0.4)] flex items-center gap-2">
                   <Star className="w-3.5 h-3.5 fill-[#FFB800] text-[#FFB800]" />
                   <div className="text-xs">
                     <span className="font-extrabold text-white">{storeSummary.overallRating}</span>
@@ -89,56 +111,77 @@ function CatalogStorefront({
         </div>
       </section>
 
-      {/* Filter System & Pills */}
-      <FilterBar
-        selectedType={selectedType}
-        setSelectedType={setSelectedType}
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
-        selectedDevice={selectedDevice}
-        setSelectedDevice={setSelectedDevice}
-        sortBy={sortBy}
-        setSortBy={setSortBy}
-        totalResults={filteredProducts.length}
-        onResetFilters={handleResetFilters}
-      />
+      {/* Catalog Scroll Anchor + Filter System */}
+      <div ref={catalogTopRef} id="catalog-top" className="scroll-mt-20 sm:scroll-mt-24">
+        <FilterBar
+          selectedType={selectedType}
+          setSelectedType={setSelectedType}
+          selectedCategory={selectedCategory}
+          setSelectedCategory={setSelectedCategory}
+          selectedDevice={selectedDevice}
+          setSelectedDevice={setSelectedDevice}
+          sortBy={sortBy}
+          setSortBy={setSortBy}
+          totalResults={filteredProducts.length}
+          onResetFilters={handleResetFilters}
+        />
+      </div>
 
       {/* Product Catalog Grid */}
-      {filteredProducts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-16 rounded-3xl glass-panel border border-[rgba(22,44,153,0.3)] text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-[#111633] flex items-center justify-center border border-slate-700">
-            <RefreshCw className="w-8 h-8 text-amber-400 animate-spin" />
+      <section aria-labelledby="catalog-heading">
+        <h2 id="catalog-heading" className="sr-only">
+          Wallpaper &amp; Theme Catalog
+        </h2>
+        {filteredProducts.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-12 sm:p-16 rounded-3xl glass-panel border border-[rgba(30,58,138,0.35)] text-center space-y-4">
+            <div className="w-16 h-16 rounded-full bg-[#111633] flex items-center justify-center border border-slate-700">
+              <SearchX className="w-8 h-8 text-amber-400" />
+            </div>
+            <h3 className="text-lg font-bold text-white">No Results Found</h3>
+            <p className="text-sm text-slate-300 max-w-sm">
+              Nothing matches your current search or filters. Try clearing a filter or searching for something else.
+            </p>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="px-5 min-h-11 rounded-xl glass-button-primary font-bold text-xs cursor-pointer"
+            >
+              Clear Filters
+            </button>
           </div>
-          <h3 className="text-lg font-bold text-white">No Results Found</h3>
-          <p className="text-sm text-slate-400 max-w-sm">
-            Nothing matches your current search or filters. Try clearing a filter or searching for something else.
-          </p>
-          <button
-            onClick={handleResetFilters}
-            className="px-5 py-2.5 rounded-xl glass-button-primary font-bold text-xs cursor-pointer"
-          >
-            Clear Filters
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onQuickView={onQuickView}
-              onBuyNow={onBuyNow}
-              onAddToCart={onAddToCart}
+        ) : (
+          <div className="space-y-8">
+            <div
+              key={`page-${currentPage}-${pageSize}`}
+              className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 ${pageAnimClass}`}
+            >
+              {displayedProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onQuickView={onQuickView}
+                  onBuyNow={onBuyNow}
+                  onAddToCart={onAddToCart}
+                />
+              ))}
+            </div>
+
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredProducts.length}
+              pageSize={pageSize}
+              onPageChange={onPageChange}
             />
-          ))}
-        </div>
-      )}
+          </div>
+        )}
+      </section>
     </main>
   );
 }
 
 // Order Success Page Wrapper
-function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail, onStatsUpdated }) {
+function SuccessRouteWrapper({ activeDeliveredEmail, onOpenEmailPreview, onOpenLibrary, setActiveDeliveredEmail, onStatsUpdated }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { currentUser, addPurchasedProduct } = useAuth();
@@ -146,18 +189,54 @@ function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail, onSt
   const [fallbackRef] = useState(() => `TRX-JTG-${Math.floor(100000 + Math.random() * 900000)}`);
   const urlReference = searchParams.get("reference");
   const reference = urlReference || fallbackRef;
-  const productId = searchParams.get("product_id");
-  const matchedProduct = useMemo(
-    () => PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0],
-    [productId]
-  );
+  const productIdsParam = searchParams.get("product_ids");
+  const productIdParam = searchParams.get("product_id");
+
+  const matchedItems = useMemo(() => {
+    const rawIds = (productIdsParam || productIdParam || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const resolved = rawIds
+      .map((id) => PRODUCTS.find((p) => p.id === id))
+      .filter(Boolean);
+    return resolved.length > 0 ? resolved : [PRODUCTS[0]];
+  }, [productIdsParam, productIdParam]);
+
+  const primaryProduct = matchedItems[0];
   const email = searchParams.get("email") || currentUser?.email || "";
 
   const orderData = useMemo(() => ({
     reference,
-    product: matchedProduct,
+    product: primaryProduct,
+    items: matchedItems,
     email
-  }), [reference, matchedProduct, email]);
+  }), [reference, primaryProduct, matchedItems, email]);
+
+  const ensureReceiptAndOpen = useCallback(() => {
+    if (!activeDeliveredEmail || activeDeliveredEmail.transactionReference !== reference) {
+      const savedReceipts = getSentEmails();
+      const matched = savedReceipts.find((m) => m.transactionReference === reference);
+      if (matched) {
+        setActiveDeliveredEmail(matched);
+      } else {
+        setActiveDeliveredEmail({
+          id: `RECEIPT-${reference}`,
+          to: email,
+          from: "JTG Themes Delivery <orders@johnadtradersgroup.name.ng>",
+          subject: `Your Digital Theme Download is Ready! [${reference}]`,
+          sentAt: new Date().toISOString(),
+          transactionReference: reference,
+          deliveryState: "local",
+          product: {
+            ...primaryProduct,
+            downloadUrl: "https://themes.johnadtradersgroup.name.ng/?library=open",
+          }
+        });
+      }
+    }
+    onOpenEmailPreview();
+  }, [activeDeliveredEmail, reference, email, primaryProduct, setActiveDeliveredEmail, onOpenEmailPreview]);
 
   useEffect(() => {
     if (!urlReference || !email) return;
@@ -168,22 +247,28 @@ function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail, onSt
       sessionStorage.setItem(dispatchKey, "1");
     } catch {}
 
-    // Record to user's library and dispatch email delivery receipt
-    const emailResult = sendThemeDeliveryEmail({
-      orderData,
-      product: matchedProduct,
-      email,
-      reference
+    // Record to user's library and dispatch email delivery receipt for every purchased item
+    matchedItems.forEach((item) => {
+      const itemOrder = { reference, product: item, email };
+      const emailResult = sendThemeDeliveryEmail({
+        orderData: itemOrder,
+        product: item,
+        email,
+        reference
+      });
+      if (item.id === primaryProduct.id) {
+        setActiveDeliveredEmail(emailResult);
+      }
+      addPurchasedProduct(itemOrder);
     });
-    setActiveDeliveredEmail(emailResult);
-    addPurchasedProduct(orderData);
-  }, [urlReference, orderData, matchedProduct, email, reference, setActiveDeliveredEmail, addPurchasedProduct]);
+  }, [urlReference, matchedItems, primaryProduct, email, reference, setActiveDeliveredEmail, addPurchasedProduct]);
 
   return (
     <SuccessView
       orderData={orderData}
       onReturnToStore={() => navigate("/")}
-      onOpenEmailPreview={onOpenEmailPreview}
+      onOpenEmailPreview={ensureReceiptAndOpen}
+      onOpenLibrary={onOpenLibrary}
       onStatsUpdated={onStatsUpdated}
     />
   );
@@ -191,26 +276,69 @@ function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail, onSt
 
 function MainStoreApp() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { currentUser, userLibrary, needsUsername, addPurchasedProduct, refreshUserLibrary } = useAuth();
   const recoveryInFlightRef = useRef(false);
+  const toastTimerRef = useRef(null);
+  const catalogTopRef = useRef(null);
   const [hasPendingPayment, setHasPendingPayment] = useState(() => Boolean(getPendingPayment()));
 
-  // Filters State
+  // Responsive page size: 9 on mobile (<640px), 15 on tablet & PC (>=640px)
+  const [isWideViewport, setIsWideViewport] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 640px)").matches : true
+  );
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia("(min-width: 640px)");
+    const onChange = (e) => setIsWideViewport(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  const pageSize = isWideViewport ? PAGE_SIZE_WIDE : PAGE_SIZE_MOBILE;
+
+  // Filters & Pagination State
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("All");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedDevice, setSelectedDevice] = useState("All");
   const [sortBy, setSortBy] = useState("featured");
+  const [currentPage, setCurrentPage] = useState(() => {
+    const raw = Number(new URLSearchParams(window.location.search).get("page") || 1);
+    return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
+  });
+  const [pageDirection, setPageDirection] = useState("none");
+
+  const updatePageParam = useCallback(
+    (nextPage) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (nextPage > 1) {
+            next.set("page", String(nextPage));
+          } else {
+            next.delete("page");
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
 
   // Cart & Modal State
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
+  const [cachedToast, setCachedToast] = useState("");
+  const toastPresence = usePresence(Boolean(toastMessage), 200);
 
-  // Modals State: Auth, Library, Email Preview, License Gate
+  // Modals State: Auth, Library, Support, Email Preview, License Gate
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [openRecoveryOnLibrary, setOpenRecoveryOnLibrary] = useState(false);
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [activeDeliveredEmail, setActiveDeliveredEmail] = useState(null);
   const [pendingCheckout, setPendingCheckout] = useState(null);
@@ -313,8 +441,6 @@ function MainStoreApp() {
     };
   }, [productsWithStats]);
 
-  const [searchParams, setSearchParams] = useSearchParams();
-
   useEffect(() => {
     if (searchParams.get("library") === "open") {
       if (currentUser) {
@@ -329,8 +455,23 @@ function MainStoreApp() {
   }, [searchParams, setSearchParams, currentUser]);
 
   const showToast = useCallback((msg) => {
+    setCachedToast(msg);
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(""), 3500);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage("");
+      toastTimerRef.current = null;
+    }, 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
   }, []);
 
   // Auto-recover payment if mobile browser refreshed while switching to a bank app
@@ -381,8 +522,9 @@ function MainStoreApp() {
         } catch {}
 
         await refreshUserLibrary();
+        const recoveredIds = pending.items.map((item) => item.id).join(",");
         showToast("Payment verified! Your download is ready.");
-        navigate(`/success?reference=${pending.reference}&product_id=${mainItem.id}&email=${encodeURIComponent(pending.email)}`);
+        navigate(`/success?reference=${pending.reference}&product_id=${mainItem.id}&product_ids=${encodeURIComponent(recoveredIds)}&email=${encodeURIComponent(pending.email)}`);
       } else if (res.status === 402 && data.paymentStatus === "failed") {
         clearPendingPayment(pending.reference);
         setHasPendingPayment(false);
@@ -449,8 +591,61 @@ function MainStoreApp() {
     setSelectedCategory("All");
     setSelectedDevice("All");
     setSortBy("featured");
+    setPageDirection("none");
+    setCurrentPage(1);
     navigate("/");
   };
+
+  // Wrapper helpers that reset back to page 1 when filter controls change
+  const handleChangeSearch = useCallback(
+    (q) => {
+      setSearchQuery(q);
+      setPageDirection("none");
+      setCurrentPage(1);
+      updatePageParam(1);
+    },
+    [updatePageParam]
+  );
+
+  const handleChangeType = useCallback(
+    (t) => {
+      setSelectedType(t);
+      setPageDirection("none");
+      setCurrentPage(1);
+      updatePageParam(1);
+    },
+    [updatePageParam]
+  );
+
+  const handleChangeCategory = useCallback(
+    (c) => {
+      setSelectedCategory(c);
+      setPageDirection("none");
+      setCurrentPage(1);
+      updatePageParam(1);
+    },
+    [updatePageParam]
+  );
+
+  const handleChangeDevice = useCallback(
+    (d) => {
+      setSelectedDevice(d);
+      setPageDirection("none");
+      setCurrentPage(1);
+      updatePageParam(1);
+    },
+    [updatePageParam]
+  );
+
+  const handleChangeSort = useCallback(
+    (s) => {
+      setSortBy(s);
+      setPageDirection("none");
+      setCurrentPage(1);
+      updatePageParam(1);
+    },
+    [updatePageParam]
+  );
 
   // Execute Single Product Paystack Checkout (after Auth + License Gate acceptance)
   const executeBuyNow = async (product, customEmail, licenseAcceptedAt, promoOptions = {}) => {
@@ -597,7 +792,8 @@ function MainStoreApp() {
 
     setCartItems([]);
     setIsCartOpen(false);
-    navigate(`/success?reference=${reference}&product_id=${mainProduct.id}&email=${encodeURIComponent(buyerEmail)}`);
+    const allIds = items.map((item) => item.id).join(",");
+    navigate(`/success?reference=${reference}&product_id=${mainProduct.id}&product_ids=${encodeURIComponent(allIds)}&email=${encodeURIComponent(buyerEmail)}`);
   };
 
   // Execute Cart Checkout (after Auth + License Gate acceptance)
@@ -707,6 +903,41 @@ function MainStoreApp() {
     });
   };
 
+  // Re-validate any pre-applied cart promo once real userLibrary loads after sign-in
+  useEffect(() => {
+    if (!pendingCheckout || pendingCheckout.type !== "cart" || !pendingCheckout.promoCode) return;
+    if (!currentUser?.email) return;
+
+    const isNewUser = !userLibrary || userLibrary.length === 0;
+    const recheck = evaluatePromoCode({
+      rawCode: pendingCheckout.promoCode,
+      items: pendingCheckout.items || [],
+      isNewUser
+    });
+
+    if (!recheck.valid) {
+      const mainProduct = (pendingCheckout.items && pendingCheckout.items[0]) || PRODUCTS[0];
+      const fullNGN = (pendingCheckout.items || []).reduce((sum, item) => sum + Number(item.priceNGN || 0), 0);
+      const fullUSD = (pendingCheckout.items || []).reduce((sum, item) => sum + Number(item.priceUSD || 0), 0);
+      setPendingCheckout((prev) =>
+        prev
+          ? {
+              ...prev,
+              promoCode: "",
+              amountNGN: fullNGN,
+              displayProduct: {
+                ...mainProduct,
+                title: (prev.items?.length || 0) > 1 ? `${mainProduct.title} + ${prev.items.length - 1} more` : mainProduct.title,
+                priceNGN: fullNGN,
+                priceUSD: fullUSD
+              }
+            }
+          : null
+      );
+      showToast(recheck.message || "Promo code is not valid for your account — removed.");
+    }
+  }, [pendingCheckout, currentUser?.email, userLibrary, showToast]);
+
   const handleAcceptLicense = (promoOptions = {}) => {
     if (!pendingCheckout) return;
     const checkout = pendingCheckout;
@@ -764,25 +995,64 @@ function MainStoreApp() {
     return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
+
+  const handlePageChange = useCallback(
+    (nextPage, dir = "next") => {
+      const clamped = Math.min(Math.max(1, nextPage), totalPages);
+      setPageDirection(dir);
+      setCurrentPage(clamped);
+      updatePageParam(clamped);
+      const reduceMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      catalogTopRef.current?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start"
+      });
+    },
+    [totalPages, updatePageParam]
+  );
+
+  const handleOpenSupportRecovery = useCallback(() => {
+    if (currentUser) {
+      setOpenRecoveryOnLibrary(true);
+      setIsLibraryOpen(true);
+    } else {
+      setIsAuthOpen(true);
+      showToast("Sign in to your JTG account, then open Support → Recover Missing Purchase.");
+    }
+  }, [currentUser, showToast]);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#0a0e29] text-slate-100 selection:bg-[#1BA657] selection:text-white">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl bg-[#111633] border border-[#1BA657] shadow-[0_0_25px_rgba(27,166,87,0.4)] text-sm font-semibold text-white flex items-center gap-3 animate-slideUp">
-          <Sparkles className="w-5 h-5 text-[#1BA657]" />
-          <span>{toastMessage}</span>
+    <div className="min-h-screen flex flex-col bg-[#0a0e29] text-slate-100 selection:bg-[#127A3E] selection:text-white">
+      {/* Toast Notification (smooth enter/exit) */}
+      {toastPresence.shouldRender && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-state={toastPresence.state}
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-6 sm:max-w-sm z-50 px-4 sm:px-5 py-3 rounded-2xl bg-[#111633] border border-[#1BA657] shadow-xl text-sm font-semibold text-white flex items-center gap-3 dialog-panel"
+        >
+          <Sparkles className="w-5 h-5 text-emerald-400 shrink-0" />
+          <span>{toastMessage || cachedToast}</span>
         </div>
       )}
 
       {/* Top Navbar */}
       <Navbar
         searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
+        setSearchQuery={handleChangeSearch}
         cartCount={cartItems.length}
         onOpenCart={() => setIsCartOpen(true)}
         onResetFilters={handleResetFilters}
         onOpenAuth={() => setIsAuthOpen(true)}
-        onOpenLibrary={() => setIsLibraryOpen(true)}
+        onOpenLibrary={() => {
+          setOpenRecoveryOnLibrary(false);
+          setIsLibraryOpen(true);
+        }}
+        onOpenSupport={() => setIsSupportOpen(true)}
       />
 
       {/* Pending Payment Auto-Recovery Bar (helps mobile users returning from bank apps) */}
@@ -790,14 +1060,14 @@ function MainStoreApp() {
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#111633] border border-[#1BA657]/50 shadow-lg text-xs">
             <div className="flex items-center gap-2.5 text-slate-200">
-              <RefreshCw className="w-4 h-4 text-[#1BA657] animate-spin shrink-0" />
-              <span>Already paid in your bank app? We're checking Paystack automatically.</span>
+              <RefreshCw className="w-4 h-4 text-emerald-400 animate-spin shrink-0" />
+              <span>Already paid in your bank app? We&apos;re checking Paystack automatically.</span>
             </div>
             <div className="flex items-center gap-2 ml-auto">
               <button
                 type="button"
                 onClick={() => checkPendingPaymentRecovery(true)}
-                className="px-3 py-1.5 rounded-lg glass-button-primary font-bold text-xs cursor-pointer"
+                className="px-3.5 min-h-11 rounded-xl glass-button-primary font-bold text-xs cursor-pointer"
               >
                 Verify Payment Now
               </button>
@@ -807,8 +1077,9 @@ function MainStoreApp() {
                   clearPendingPayment();
                   setHasPendingPayment(false);
                 }}
+                aria-label="Dismiss payment verification notice"
                 title="Dismiss"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer"
+                className="min-w-11 min-h-11 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -826,15 +1097,21 @@ function MainStoreApp() {
               currentUser={currentUser}
               storeSummary={storeSummary}
               selectedType={selectedType}
-              setSelectedType={setSelectedType}
+              setSelectedType={handleChangeType}
               selectedCategory={selectedCategory}
-              setSelectedCategory={setSelectedCategory}
+              setSelectedCategory={handleChangeCategory}
               selectedDevice={selectedDevice}
-              setSelectedDevice={setSelectedDevice}
+              setSelectedDevice={handleChangeDevice}
               sortBy={sortBy}
-              setSortBy={setSortBy}
+              setSortBy={handleChangeSort}
               handleResetFilters={handleResetFilters}
               filteredProducts={filteredProducts}
+              currentPage={safeCurrentPage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              pageDirection={pageDirection}
+              catalogTopRef={catalogTopRef}
+              onPageChange={handlePageChange}
               onQuickView={(p) => setQuickViewProduct(p)}
               onBuyNow={(p) => handleBuyNow(p)}
               onAddToCart={handleAddToCart}
@@ -845,7 +1122,13 @@ function MainStoreApp() {
           path="/success"
           element={
             <SuccessRouteWrapper
+              activeDeliveredEmail={activeDeliveredEmail}
               onOpenEmailPreview={() => setIsEmailModalOpen(true)}
+              onOpenLibrary={() => {
+                setOpenRecoveryOnLibrary(false);
+                if (currentUser) setIsLibraryOpen(true);
+                else setIsAuthOpen(true);
+              }}
               setActiveDeliveredEmail={setActiveDeliveredEmail}
               onStatsUpdated={refreshProductStats}
             />
@@ -856,14 +1139,19 @@ function MainStoreApp() {
       </Routes>
 
       {/* Quick View Modal */}
-      {quickViewProduct && (
-        <QuickViewModal
-          product={quickViewProduct}
-          onClose={() => setQuickViewProduct(null)}
-          onBuyNow={handleBuyNow}
-          onAddToCart={handleAddToCart}
-        />
-      )}
+      <QuickViewModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+        onBuyNow={handleBuyNow}
+        onAddToCart={handleAddToCart}
+      />
+
+      {/* Support Modal / Mobile Sheet */}
+      <SupportModal
+        isOpen={isSupportOpen}
+        onClose={() => setIsSupportOpen(false)}
+        onOpenRecovery={handleOpenSupportRecovery}
+      />
 
       {/* Cart Drawer */}
       <CartDrawer
@@ -880,7 +1168,15 @@ function MainStoreApp() {
         isOpen={isAuthOpen || (Boolean(currentUser) && needsUsername)}
         onClose={() => {
           setIsAuthOpen(false);
-          setAuthResumeCheckout(null);
+          if (authResumeCheckout) {
+            const paused = authResumeCheckout;
+            setAuthResumeCheckout(null);
+            if (paused.type === "cart") {
+              setIsCartOpen(true);
+            } else if (paused.type === "single" && paused.product) {
+              setQuickViewProduct(paused.product);
+            }
+          }
         }}
         onSuccess={(signedInUser) => {
           if (authResumeCheckout) {
@@ -902,7 +1198,11 @@ function MainStoreApp() {
       {/* User Purchased Themes Library Drawer */}
       <UserLibraryDrawer
         isOpen={isLibraryOpen}
-        onClose={() => setIsLibraryOpen(false)}
+        initialOpenRecovery={openRecoveryOnLibrary}
+        onClose={() => {
+          setIsLibraryOpen(false);
+          setOpenRecoveryOnLibrary(false);
+        }}
         onStatsUpdated={refreshProductStats}
       />
 

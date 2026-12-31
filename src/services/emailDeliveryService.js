@@ -30,7 +30,7 @@ export const sendThemeDeliveryEmail = ({ orderData, product, email, reference })
       previewUrl: product.previews?.[0]?.url
     },
     messageBodyHtml: `
-      <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #0a0e29; color: #f8fafc; padding: 32px 20px; max-width: 600px; margin: 0 auto; border-radius: 16px; border: 1px solid rgba(22, 44, 153, 0.4);">
+      <div style="font-family: 'DM Sans', system-ui, -apple-system, sans-serif; background-color: #0a0e29; color: #f8fafc; padding: 32px 20px; max-width: 600px; margin: 0 auto; border-radius: 16px; border: 1px solid rgba(22, 44, 153, 0.4);">
         <div style="text-align: center; margin-bottom: 24px;">
           <img src="${OFFICIAL_SITE_URL}/logo.png" alt="JTG Themes" style="width: 56px; height: 56px; margin: 0 auto 12px; display: block;" />
           <h1 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 0;">Order Confirmed</h1>
@@ -86,7 +86,7 @@ export const sendThemeDeliveryEmail = ({ orderData, product, email, reference })
   // Dispatch browser event
   window.dispatchEvent(
     new CustomEvent("jtg_email_delivered", {
-      detail: emailPayload
+      detail: { ...emailPayload, deliveryState: "sending" }
     })
   );
 
@@ -103,15 +103,27 @@ export const sendThemeDeliveryEmail = ({ orderData, product, email, reference })
         html: emailPayload.messageBodyHtml
       })
     })
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("Resend email response:", data);
+      .then((res) => res.json().catch(() => ({ ok: res.ok })).then((data) => ({ ok: res.ok, data })))
+      .then(({ ok }) => {
+        window.dispatchEvent(
+          new CustomEvent("jtg_email_status", {
+            detail: { reference: transactionRef, status: ok ? "sent" : "failed" }
+          })
+        );
       })
-      .catch((netErr) => {
-        console.warn("Outbound email request skipped or offline:", netErr);
+      .catch(() => {
+        window.dispatchEvent(
+          new CustomEvent("jtg_email_status", {
+            detail: { reference: transactionRef, status: "failed" }
+          })
+        );
       });
-  } catch (e) {
-    console.warn("Could not dispatch outbound email:", e);
+  } catch {
+    window.dispatchEvent(
+      new CustomEvent("jtg_email_status", {
+        detail: { reference: transactionRef, status: "failed" }
+      })
+    );
   }
 
   return emailPayload;

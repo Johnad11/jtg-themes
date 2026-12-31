@@ -26,6 +26,34 @@ const AuthContext = createContext();
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SESSION_TIMESTAMP_KEY = "jtg_login_at";
 
+const hydrateLibraryEntry = (entry) => {
+  if (!entry) return null;
+  const pid = entry.product?.id || entry.id;
+  const catalogMatch = PRODUCTS.find((p) => p.id === pid);
+  if (entry.product) {
+    return catalogMatch ? { ...entry, product: { ...catalogMatch, ...entry.product } } : entry;
+  }
+  return catalogMatch ? { ...entry, product: catalogMatch } : entry;
+};
+
+const mergeLibraryEntries = (incoming = [], existing = []) => {
+  const seen = new Set();
+  const result = [];
+  const pushUnique = (raw) => {
+    const item = hydrateLibraryEntry(raw);
+    if (!item) return;
+    const pid = item.product?.id || item.id || "";
+    const ref = item.reference || "";
+    const key = ref && ref !== "#" ? `${pid}::${ref}` : pid;
+    if (!pid || seen.has(key)) return;
+    seen.add(key);
+    result.push(item);
+  };
+  incoming.forEach(pushUnique);
+  existing.forEach(pushUnique);
+  return result;
+};
+
 const isSessionExpired = () => {
   try {
     const raw = localStorage.getItem(SESSION_TIMESTAMP_KEY);
@@ -150,19 +178,7 @@ export function AuthProvider({ children }) {
         }
 
         const rawFirestorePurchases = firestoreData.themes?.purchasedThemes || firestoreData.library || [];
-        const firestorePurchases = rawFirestorePurchases.map((item) => {
-          if (item.product) return item;
-          const matched = PRODUCTS.find((p) => p.id === item.id);
-          return matched ? { ...item, product: matched } : item;
-        });
-        
-        // Merge Firestore purchases with local cache without duplicates
-        const combined = [...firestorePurchases];
-        localLibrary.forEach((localItem) => {
-          if (!combined.some((item) => (item.product?.id || item.id) === (localItem.product?.id || localItem.id))) {
-            combined.push(localItem);
-          }
-        });
+        const combined = mergeLibraryEntries(rawFirestorePurchases, localLibrary);
 
         setUserLibrary(combined);
         try {
@@ -274,6 +290,21 @@ export function AuthProvider({ children }) {
             (snap) => {
               if (!snap.exists()) return;
               const data = snap.data() || {};
+
+              const rawPurchases = data.themes?.purchasedThemes || data.library || [];
+              if (Array.isArray(rawPurchases) && rawPurchases.length > 0) {
+                setUserLibrary((prev) => {
+                  const merged = mergeLibraryEntries(rawPurchases, prev);
+                  try {
+                    const userEmail = (firebaseUser.email || data.email || "").toLowerCase();
+                    if (userEmail) {
+                      localStorage.setItem(`jtg_library_${userEmail}`, JSON.stringify(merged));
+                    }
+                  } catch {}
+                  return merged;
+                });
+              }
+
               const dominant = (data.ecosystem?.username || data.username || "").trim().toLowerCase();
               if (!dominant) return;
 
@@ -308,23 +339,9 @@ export function AuthProvider({ children }) {
       setLoading(false);
     });
 
-    const handleVisibilityCheck = async () => {
-      if (document.visibilityState === "visible" && auth.currentUser && isSessionExpired()) {
-        clearSessionStorage();
-        setCurrentUser(null);
-        setUserLibrary([]);
-        try {
-          await signOut(auth);
-        } catch {}
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityCheck);
-
     return () => {
       unsubscribeUserDoc();
       unsubscribe();
-      document.removeEventListener("visibilitychange", handleVisibilityCheck);
     };
   }, [fetchUserData, checkIfUserNeedsUsername]);
 
@@ -729,6 +746,42 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const restorePurchasesToLibrary = useCallback(
+    ({ items = [], reference }) => {
+      const cleanRef = String(reference || "").trim();
+      const nowIso = new Date().toISOString();
+      const newEntries = (items || [])
+        .map((item) => {
+          const pid = item?.id || item?.product?.id;
+          if (!pid) return null;
+          const catalogProduct = PRODUCTS.find((p) => p.id === pid) || item;
+          return {
+            id: pid,
+            title: catalogProduct.title || item.title || pid,
+            reference: cleanRef,
+            purchasedAt: nowIso,
+            downloadUrl: catalogProduct.downloadUrl || "https://themes.johnadtradersgroup.name.ng/?library=open",
+            product: catalogProduct,
+          };
+        })
+        .filter(Boolean);
+
+      if (newEntries.length === 0) return;
+
+      setUserLibrary((prev) => {
+        const merged = mergeLibraryEntries(newEntries, prev);
+        try {
+          const userEmail = (auth.currentUser?.email || currentUser?.email || "").toLowerCase();
+          if (userEmail) {
+            localStorage.setItem(`jtg_library_${userEmail}`, JSON.stringify(merged));
+          }
+        } catch {}
+        return merged;
+      });
+    },
+    [currentUser?.email]
+  );
+
   const refreshUserLibrary = useCallback(async () => {
     if (auth.currentUser) {
       await fetchUserData(auth.currentUser);
@@ -750,6 +803,7 @@ export function AuthProvider({ children }) {
         checkUsernameAvailability,
         claimUsername,
         addPurchasedProduct,
+        restorePurchasesToLibrary,
         refreshUserLibrary
       }}
     >

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { X, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Zap, Tag } from "lucide-react";
+import { X, Trash2, ShoppingBag, ShieldCheck, Zap, Tag } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { evaluatePromoCode } from "../utils/promoHelper";
 
 export default function CartDrawer({
   isOpen,
@@ -28,55 +29,25 @@ export default function CartDrawer({
   if (!isOpen) return null;
 
   const isNewUser = !userLibrary || userLibrary.length === 0;
-  const traderDnaItem = cartItems.find((item) => item.id === "jtg-trader-dna");
-
-  const applyPromo = (e) => {
-    e.preventDefault();
-    const code = discountCode.trim().toUpperCase();
-    if (code === "NEWYEAR") {
-      if (!isNewUser) {
-        setAppliedPromo("");
-        setDiscountPercent(0);
-        setPromoMessage("The NEWYEAR code is for new users only.");
-        return;
-      }
-      if (!traderDnaItem) {
-        setAppliedPromo("");
-        setDiscountPercent(0);
-        setPromoMessage("Add 'Trader DNA' to your cart to claim 100% off with NEWYEAR.");
-        return;
-      }
-      setAppliedPromo("NEWYEAR");
-      setDiscountPercent(0);
-      setPromoMessage("NEWYEAR applied! Trader DNA is 100% FREE for new users.");
-    } else if (code === "JTG10" || code === "BULL10") {
-      setAppliedPromo(code);
-      setDiscountPercent(10);
-      setPromoMessage("10% discount applied.");
-    } else if (code === "VIP20") {
-      setAppliedPromo(code);
-      setDiscountPercent(20);
-      setPromoMessage("20% discount applied.");
-    } else {
-      setAppliedPromo("");
-      setDiscountPercent(0);
-      setPromoMessage("Invalid promo code.");
-    }
-  };
-
   const rawSubtotalNGN = cartItems.reduce((acc, item) => acc + item.priceNGN, 0);
   const rawSubtotalUSD = cartItems.reduce((acc, item) => acc + item.priceUSD, 0);
 
-  const isNewYearActive = appliedPromo === "NEWYEAR" && isNewUser && Boolean(traderDnaItem);
-  const discountNGN = isNewYearActive
-    ? traderDnaItem.priceNGN
-    : Math.round(rawSubtotalNGN * (discountPercent / 100));
-  const discountUSD = isNewYearActive
-    ? traderDnaItem.priceUSD
-    : rawSubtotalUSD * (discountPercent / 100);
+  const activeEval = appliedPromo
+    ? evaluatePromoCode({ rawCode: appliedPromo, items: cartItems, isNewUser })
+    : null;
+  const isNewYearActive = Boolean(activeEval?.valid && activeEval.appliedPromo === "NEWYEAR");
+  const discountNGN = activeEval?.valid ? activeEval.discountNGN : 0;
+  const discountUSD = activeEval?.valid ? activeEval.discountUSD : 0;
+  const finalNGN = activeEval?.valid ? activeEval.finalNGN : rawSubtotalNGN;
+  const finalUSD = activeEval?.valid ? activeEval.finalUSD : rawSubtotalUSD;
 
-  const finalNGN = Math.max(0, Math.round(rawSubtotalNGN - discountNGN));
-  const finalUSD = Math.max(0, rawSubtotalUSD - discountUSD);
+  const applyPromo = (e) => {
+    e.preventDefault();
+    const res = evaluatePromoCode({ rawCode: discountCode, items: cartItems, isNewUser });
+    setAppliedPromo(res.appliedPromo);
+    setDiscountPercent(res.discountPercent);
+    setPromoMessage(res.message);
+  };
 
   const formatPrice = (ngn, usd) => {
     return `₦${Math.round(ngn).toLocaleString()} ($${Number(usd).toFixed(2)})`;

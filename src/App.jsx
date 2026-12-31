@@ -191,7 +191,7 @@ function SuccessRouteWrapper({ onOpenEmailPreview, setActiveDeliveredEmail, onSt
 
 function MainStoreApp() {
   const navigate = useNavigate();
-  const { currentUser, needsUsername, addPurchasedProduct, refreshUserLibrary } = useAuth();
+  const { currentUser, userLibrary, needsUsername, addPurchasedProduct, refreshUserLibrary } = useAuth();
   const recoveryInFlightRef = useRef(false);
   const [hasPendingPayment, setHasPendingPayment] = useState(() => Boolean(getPendingPayment()));
 
@@ -453,7 +453,7 @@ function MainStoreApp() {
   };
 
   // Execute Single Product Paystack Checkout (after Auth + License Gate acceptance)
-  const executeBuyNow = (product, customEmail, licenseAcceptedAt) => {
+  const executeBuyNow = async (product, customEmail, licenseAcceptedAt, promoOptions = {}) => {
     const buyerEmail = currentUser?.email || customEmail;
     if (!buyerEmail) {
       setAuthResumeCheckout({ type: "single", product, displayProduct: product });
@@ -461,17 +461,37 @@ function MainStoreApp() {
       showToast("Please sign in with your JTG account to buy.");
       return;
     }
+
+    const promoCode = promoOptions?.promoCode || "";
+    const chargeNGN = typeof promoOptions?.finalNGN === "number" ? promoOptions.finalNGN : product.priceNGN;
+
+    // Free NEWYEAR promo (100% off Trader DNA) — bypass Paystack since Paystack rejects ₦0
+    if (chargeNGN <= 0 && promoCode === "NEWYEAR") {
+      const freeRef = `FREE-JTG-${Math.floor(100000 + Math.random() * 900000)}-${Date.now().toString().slice(-4)}`;
+      showToast("Claiming your free NEWYEAR Trader DNA bundle...");
+      await finalizeCartOrder({
+        reference: freeRef,
+        buyerEmail,
+        items: [product],
+        licenseAcceptedAt,
+        promoCode
+      });
+      setQuickViewProduct(null);
+      return;
+    }
+
     showToast(`Initializing Checkout for ${product.title}...`);
     setHasPendingPayment(true);
 
     triggerPaystackCheckout({
       email: buyerEmail,
-      amountNGN: product.priceNGN,
+      amountNGN: chargeNGN,
       product,
       items: [product],
       userUid: currentUser?.uid || "",
       username: currentUser?.username || "",
       licenseAcceptedAt,
+      promoCode,
       onSuccess: async (response) => {
         showToast("Payment confirmed! Preparing your download...");
 
@@ -479,7 +499,8 @@ function MainStoreApp() {
           reference: response.reference,
           product,
           email: response.email || buyerEmail,
-          licenseAcceptedAt
+          licenseAcceptedAt,
+          promoCode
         };
 
         try {
@@ -686,14 +707,14 @@ function MainStoreApp() {
     });
   };
 
-  const handleAcceptLicense = () => {
+  const handleAcceptLicense = (promoOptions = {}) => {
     if (!pendingCheckout) return;
     const checkout = pendingCheckout;
     const licenseAcceptedAt = new Date().toISOString();
     setPendingCheckout(null);
 
     if (checkout.type === "single") {
-      executeBuyNow(checkout.product, checkout.customEmail, licenseAcceptedAt);
+      executeBuyNow(checkout.product, checkout.customEmail, licenseAcceptedAt, promoOptions);
     } else if (checkout.type === "cart") {
       executeCheckoutCart({
         email: checkout.email,
@@ -898,6 +919,8 @@ function MainStoreApp() {
         onClose={() => setPendingCheckout(null)}
         onAccept={handleAcceptLicense}
         product={pendingCheckout?.displayProduct}
+        allowPromoInput={pendingCheckout?.type === "single"}
+        isNewUser={!userLibrary || userLibrary.length === 0}
       />
 
       {/* Legal Policies Modal (Privacy, Terms, Refund) */}

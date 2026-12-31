@@ -1,15 +1,60 @@
-import React, { useState } from "react";
-import { X, ShieldCheck, FileText, AlertTriangle, CheckCircle2, Lock } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { X, ShieldCheck, FileText, AlertTriangle, CheckCircle2, Lock, Tag } from "lucide-react";
+import { evaluatePromoCode } from "../utils/promoHelper";
 
-export default function LicenseGateModal({ isOpen, onClose, onAccept, product }) {
+export default function LicenseGateModal({
+  isOpen,
+  onClose,
+  onAccept,
+  product,
+  allowPromoInput = false,
+  isNewUser = false
+}) {
   const [agreed, setAgreed] = useState(false);
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState("");
+  const [promoMessage, setPromoMessage] = useState("");
+  const [promoValid, setPromoValid] = useState(false);
+
+  // Reset promo and agreement whenever modal opens for a new item
+  useEffect(() => {
+    if (isOpen) {
+      setAgreed(false);
+      setPromoInput("");
+      setAppliedPromo("");
+      setPromoMessage("");
+      setPromoValid(false);
+    }
+  }, [isOpen, product?.id]);
 
   if (!isOpen || !product) return null;
+
+  const promoResult =
+    allowPromoInput && appliedPromo
+      ? evaluatePromoCode({ rawCode: appliedPromo, items: [product], isNewUser })
+      : null;
+
+  const finalNGN = promoResult?.valid ? promoResult.finalNGN : product.priceNGN;
+  const finalUSD = promoResult?.valid ? promoResult.finalUSD : product.priceUSD;
+  const activeCode = promoResult?.valid ? promoResult.appliedPromo : "";
+  const isDiscounted = promoResult?.valid && finalNGN < product.priceNGN;
+
+  const handleApplyPromo = (e) => {
+    e.preventDefault();
+    const res = evaluatePromoCode({ rawCode: promoInput, items: [product], isNewUser });
+    setAppliedPromo(res.appliedPromo);
+    setPromoMessage(res.message);
+    setPromoValid(res.valid);
+  };
 
   const handleAccept = () => {
     if (!agreed) return;
     setAgreed(false);
-    onAccept();
+    onAccept({
+      promoCode: activeCode,
+      finalNGN,
+      finalUSD,
+    });
   };
 
   const handleClose = () => {
@@ -40,22 +85,65 @@ export default function LicenseGateModal({ isOpen, onClose, onAccept, product })
         <div className="p-6 space-y-4 overflow-y-auto max-h-[85vh]">
 
           {/* Product Banner */}
-          <div className="p-3 rounded-xl bg-[#111633] border border-[rgba(27,166,87,0.3)] flex items-center gap-3">
-            <FileText className="w-5 h-5 text-[#FFB800] shrink-0" />
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-white truncate">{product.title}</p>
-              <p className="text-[11px] text-[#1BA657] font-mono">
-                ₦{product.priceNGN?.toLocaleString()} (${product.priceUSD?.toFixed(2)})
-              </p>
+          <div className="p-3 rounded-xl bg-[#111633] border border-[rgba(27,166,87,0.3)] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <FileText className="w-5 h-5 text-[#FFB800] shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white truncate">{product.title}</p>
+                <div className="flex items-center gap-2 text-[11px] font-mono">
+                  <span className="text-[#1BA657] font-bold">
+                    ₦{Number(finalNGN || 0).toLocaleString()} (${Number(finalUSD || 0).toFixed(2)})
+                  </span>
+                  {isDiscounted && (
+                    <span className="text-slate-500 line-through">
+                      ₦{Number(product.priceNGN || 0).toLocaleString()}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
+            {activeCode && (
+              <span className="px-2 py-0.5 rounded-md bg-[#1BA657]/20 text-[#1BA657] text-[10px] font-bold font-mono shrink-0">
+                {activeCode}
+              </span>
+            )}
           </div>
+
+          {/* Direct Buy Coupon Code Input (when buying without Cart) */}
+          {allowPromoInput && (
+            <form onSubmit={handleApplyPromo} className="space-y-1.5">
+              <label className="block text-[11px] font-semibold text-slate-400 flex items-center gap-1">
+                <Tag className="w-3 h-3 text-[#FFB800]" /> Have a coupon code? (Optional)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Enter code (e.g. NEWYEAR)"
+                  value={promoInput}
+                  onChange={(e) => setPromoInput(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#111633] border border-slate-700 text-xs text-white uppercase focus:outline-none focus:border-[#1BA657]"
+                />
+                <button
+                  type="submit"
+                  className="px-3.5 py-2 rounded-xl glass-button-secondary text-xs font-bold cursor-pointer"
+                >
+                  Apply
+                </button>
+              </div>
+              {promoMessage && (
+                <p className={`text-[11px] ${promoValid ? "text-emerald-400" : "text-amber-400"}`}>
+                  {promoMessage}
+                </p>
+              )}
+            </form>
+          )}
 
           {/* License Text Box */}
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5" /> Terms & Conditions
             </p>
-            <div className="max-h-48 overflow-y-auto p-4 rounded-xl bg-[#070a1e] border border-[rgba(22,44,153,0.3)] text-[11px] text-slate-300 leading-relaxed space-y-2.5 font-mono scrollbar-thin">
+            <div className="max-h-44 overflow-y-auto p-4 rounded-xl bg-[#070a1e] border border-[rgba(22,44,153,0.3)] text-[11px] text-slate-300 leading-relaxed space-y-2.5 font-mono scrollbar-thin">
               <p className="text-[#FFB800] font-bold text-xs">PERSONAL USE LICENSE — JTG THEMES (JOHNAD TRADERS GROUP)</p>
               <p>By purchasing or downloading this item, you agree to these terms:</p>
               <p>
@@ -127,7 +215,7 @@ export default function LicenseGateModal({ isOpen, onClose, onAccept, product })
               }`}
             >
               <Lock className="w-4 h-4" />
-              Proceed to Checkout →
+              {finalNGN === 0 ? "Accept & Claim Free →" : "Proceed to Checkout →"}
             </button>
           </div>
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   X, Download, Layers, LogOut, FileArchive,
-  Shield, AlertTriangle, Loader2, CheckCircle2, Star, Pencil, RefreshCw
+  Shield, AlertTriangle, Loader2, CheckCircle2, Star, Pencil, RefreshCw, UserCog, Trash2, MailCheck
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getSecureDownloadUrl, submitProductRating, MAX_DOWNLOADS } from "../services/downloadService";
@@ -18,8 +18,12 @@ export default function UserLibraryDrawer({
     currentUser,
     userLibrary,
     logout,
+    deleteAccount,
     checkUsernameAvailability,
     claimUsername,
+    updateUserProfile,
+    resendVerificationEmail,
+    refreshVerificationStatus,
     restorePurchasesToLibrary,
     refreshUserLibrary
   } = useAuth();
@@ -33,6 +37,25 @@ export default function UserLibraryDrawer({
   const [newUsername, setNewUsername]         = useState("");
   const [usernameFeedback, setUsernameFeedback] = useState({ type: "", text: "" });
   const [savingUsername, setSavingUsername]   = useState(false);
+
+  // Unified JTG Profile editor state
+  const [showProfilePanel, setShowProfilePanel] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    displayName: "",
+    photoURL: "",
+    tradingStyle: "",
+    preferredPair: "",
+    bio: "",
+  });
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileFeedback, setProfileFeedback] = useState({ type: "", text: "" });
+
+  // Email verification & account deletion state
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState({ type: "", text: "" });
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   // Missing purchase recovery by Paystack reference
   const [showRecovery, setShowRecovery]           = useState(false);
@@ -50,6 +73,18 @@ export default function UserLibraryDrawer({
       setShowRecovery(true);
     }
   }, [isOpen, initialOpenRecovery]);
+
+  useEffect(() => {
+    if (currentUser) {
+      setProfileForm({
+        displayName: currentUser.displayName || "",
+        photoURL: currentUser.photoURL?.includes("api.dicebear.com/") ? "" : currentUser.photoURL || "",
+        tradingStyle: currentUser.tradingStyle || "",
+        preferredPair: currentUser.preferredPair || "",
+        bio: currentUser.bio || "",
+      });
+    }
+  }, [currentUser]);
 
   // Hydrate persisted ratings for the current user
   useEffect(() => {
@@ -260,6 +295,80 @@ export default function UserLibraryDrawer({
     }
   };
 
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileFeedback({ type: "", text: "" });
+    try {
+      await updateUserProfile(profileForm);
+      setProfileFeedback({
+        type: "success",
+        text: "Profile saved and synced across JTG Ecosystem, Journal & Themes.",
+      });
+    } catch (err) {
+      setProfileFeedback({
+        type: "error",
+        text: err.message || "Could not save profile changes.",
+      });
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setVerifyBusy(true);
+    setVerifyFeedback({ type: "", text: "" });
+    try {
+      const res = await resendVerificationEmail();
+      if (res.alreadyVerified) {
+        await refreshVerificationStatus();
+        setVerifyFeedback({ type: "success", text: "Email verified! Cross-site sync active." });
+      } else {
+        setVerifyFeedback({ type: "success", text: `Verification email sent to ${currentUser?.email}.` });
+      }
+    } catch (err) {
+      setVerifyFeedback({ type: "error", text: err.message || "Could not send verification email." });
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleCheckVerification = async () => {
+    setVerifyBusy(true);
+    setVerifyFeedback({ type: "", text: "" });
+    try {
+      const res = await refreshVerificationStatus();
+      if (res.emailVerified) {
+        setVerifyFeedback({ type: "success", text: "Email verified and unified across JTG!" });
+      } else {
+        setVerifyFeedback({ type: "info", text: "Not verified yet — click the link in your inbox first." });
+      }
+    } catch (err) {
+      setVerifyFeedback({ type: "error", text: err.message || "Verification check failed." });
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    setDeleteError("");
+    try {
+      await deleteAccount();
+      setConfirmDeleteOpen(false);
+      onClose();
+    } catch (err) {
+      const msg = err?.message || "";
+      if (msg.includes("requires-recent-login")) {
+        setDeleteError("For security, please sign out and sign back in, then retry deleting your account.");
+      } else {
+        setDeleteError(msg || "Could not delete account right now.");
+      }
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
   return (
     <div
       data-state={state}
@@ -305,6 +414,20 @@ export default function UserLibraryDrawer({
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileFeedback({ type: "", text: "" });
+                        setConfirmDeleteOpen(false);
+                        setShowProfilePanel((v) => !v);
+                      }}
+                      title="Edit unified JTG profile"
+                      aria-label="Edit unified JTG profile"
+                      aria-expanded={showProfilePanel}
+                      className="min-w-11 min-h-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-white/5 transition cursor-pointer shrink-0"
+                    >
+                      <UserCog className="w-4 h-4" />
+                    </button>
                   </div>
                   <p className="text-[11px] text-slate-400 font-mono truncate">{currentUser?.email}</p>
                 </div>
@@ -343,6 +466,172 @@ export default function UserLibraryDrawer({
               <p className={`text-[11px] ${usernameFeedback.type === "error" ? "text-rose-400" : "text-emerald-400"}`}>
                 {usernameFeedback.text}
               </p>
+            )}
+
+            {/* Email Verification Gate Banner */}
+            {currentUser && !currentUser.emailVerified && (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                <div className="flex items-start gap-2">
+                  <MailCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-amber-200 leading-relaxed">
+                    Verify your email to enable full cross-site profile sync across JTG Ecosystem, Journal &amp; Themes.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={verifyBusy}
+                    onClick={handleResendVerification}
+                    className="px-3 min-h-9 rounded-lg glass-button-secondary text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    Resend Email
+                  </button>
+                  <button
+                    type="button"
+                    disabled={verifyBusy}
+                    onClick={handleCheckVerification}
+                    className="px-3 min-h-9 rounded-lg glass-button-primary text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    I&apos;ve Verified
+                  </button>
+                </div>
+                {verifyFeedback.text && (
+                  <p
+                    className={`text-[11px] ${
+                      verifyFeedback.type === "error"
+                        ? "text-rose-400"
+                        : verifyFeedback.type === "info"
+                        ? "text-amber-300"
+                        : "text-emerald-400"
+                    }`}
+                  >
+                    {verifyFeedback.text}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Collapsible Unified JTG Profile Editor */}
+            {showProfilePanel && (
+              <form onSubmit={handleSaveProfile} className="p-3.5 rounded-xl bg-[#0a0e29] border border-[rgba(30,58,138,0.5)] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                    Unified JTG Profile
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOpen((v) => !v)}
+                    className="text-[11px] font-semibold text-rose-400 hover:text-rose-300 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Delete Account
+                  </button>
+                </div>
+
+                {confirmDeleteOpen ? (
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-2.5">
+                    <p className="text-[11px] text-rose-200 leading-relaxed">
+                      This permanently deletes your Firebase Auth account, profile, username reservation, and local session across JTG. This cannot be undone.
+                    </p>
+                    {deleteError && (
+                      <p className="text-[11px] text-rose-400">{deleteError}</p>
+                    )}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDeleteOpen(false);
+                          setDeleteError("");
+                        }}
+                        className="flex-1 min-h-9 rounded-lg border border-slate-700 text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingAccount}
+                        onClick={handleDeleteAccount}
+                        className="flex-1 min-h-9 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {deletingAccount ? "Deleting..." : "Confirm Delete"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">Display Name</label>
+                        <input
+                          type="text"
+                          value={profileForm.displayName}
+                          onChange={(e) => setProfileForm((p) => ({ ...p, displayName: e.target.value }))}
+                          placeholder="Your name"
+                          className="w-full px-2.5 min-h-9 rounded-lg bg-[#111633] border border-[#1e3a8a]/50 text-xs text-white focus:outline-none focus:border-[#1BA657]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">Preferred Pair</label>
+                        <input
+                          type="text"
+                          value={profileForm.preferredPair}
+                          onChange={(e) => setProfileForm((p) => ({ ...p, preferredPair: e.target.value }))}
+                          placeholder="e.g. XAU/USD, EUR/USD"
+                          className="w-full px-2.5 min-h-9 rounded-lg bg-[#111633] border border-[#1e3a8a]/50 text-xs text-white focus:outline-none focus:border-[#1BA657]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">Trading Style</label>
+                        <input
+                          type="text"
+                          value={profileForm.tradingStyle}
+                          onChange={(e) => setProfileForm((p) => ({ ...p, tradingStyle: e.target.value }))}
+                          placeholder="e.g. Swing, Day Trader"
+                          className="w-full px-2.5 min-h-9 rounded-lg bg-[#111633] border border-[#1e3a8a]/50 text-xs text-white focus:outline-none focus:border-[#1BA657]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">Photo URL</label>
+                        <input
+                          type="url"
+                          value={profileForm.photoURL}
+                          onChange={(e) => setProfileForm((p) => ({ ...p, photoURL: e.target.value }))}
+                          placeholder="https://..."
+                          className="w-full px-2.5 min-h-9 rounded-lg bg-[#111633] border border-[#1e3a8a]/50 text-xs text-white focus:outline-none focus:border-[#1BA657]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-400 mb-1">Bio</label>
+                      <textarea
+                        rows={2}
+                        value={profileForm.bio}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, bio: e.target.value }))}
+                        placeholder="Short trader bio..."
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#111633] border border-[#1e3a8a]/50 text-xs text-white focus:outline-none focus:border-[#1BA657] resize-none"
+                      />
+                    </div>
+
+                    {profileFeedback.text && (
+                      <p className={`text-[11px] ${profileFeedback.type === "error" ? "text-rose-400" : "text-emerald-400"}`}>
+                        {profileFeedback.text}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={savingProfile}
+                      className="w-full min-h-9 rounded-lg glass-button-primary text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {savingProfile ? "Saving Profile..." : "Save Profile"}
+                    </button>
+                  </>
+                )}
+              </form>
             )}
           </div>
 

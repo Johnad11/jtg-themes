@@ -186,12 +186,17 @@ export async function resolveUserUid(db, preferredUid, email) {
   ) {
     return preferredUid;
   }
-  if (!email) return "guest";
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  if (!cleanEmail) return "guest";
 
   try {
+    const emailMapSnap = await db.collection("email_usernames").doc(cleanEmail).get();
+    if (emailMapSnap.exists && emailMapSnap.data()?.uid) {
+      return emailMapSnap.data().uid;
+    }
     const snap = await db
       .collection("users")
-      .where("email", "==", email.trim().toLowerCase())
+      .where("email", "==", cleanEmail)
       .limit(1)
       .get();
     if (!snap.empty) return snap.docs[0].id;

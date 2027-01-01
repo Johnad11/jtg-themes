@@ -52,14 +52,21 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   const dialogRef = useDialogA11y(isOpen, handleClose, canDismiss);
 
   // Pre-fill suggested username when an existing JTG Themes user needs to confirm/pick one
+  // (skip if needsUsernameReset is true because their previous handle collided with another account)
   useEffect(() => {
-    if (isOpen && activeUsernameSetup && !username && currentUser?.username) {
+    if (
+      isOpen &&
+      activeUsernameSetup &&
+      !username &&
+      currentUser?.username &&
+      !currentUser?.needsUsernameReset
+    ) {
       const sanitized = currentUser.username.toLowerCase().replace(/[^a-z0-9_]/g, "");
       if (sanitized.length >= 3) {
         setUsername(sanitized.slice(0, 20));
       }
     }
-  }, [isOpen, activeUsernameSetup, currentUser?.username, username]);
+  }, [isOpen, activeUsernameSetup, currentUser?.username, currentUser?.needsUsernameReset, username]);
 
   // Live debounced username uniqueness check across JTG Journal, Ecosystem & Themes
   useEffect(() => {
@@ -328,6 +335,12 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           {error && (
             <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 leading-relaxed">
               {error}
+            </div>
+          )}
+
+          {activeUsernameSetup && currentUser?.needsUsernameReset && !infoMessage && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+              Your previous @username was already claimed by another JTG account. Pick a new unique @username below — all your profile details, trades, and purchased themes remain safely preserved.
             </div>
           )}
 

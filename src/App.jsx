@@ -31,6 +31,7 @@ const PAGE_SIZE_WIDE = 15;
 // Catalog Storefront View Component
 function CatalogStorefront({
   currentUser,
+  launchUsernameHint,
   storeSummary,
   selectedType,
   setSelectedType,
@@ -54,6 +55,7 @@ function CatalogStorefront({
 }) {
   const usernameDisplay = (
     currentUser?.username ||
+    launchUsernameHint ||
     currentUser?.displayName ||
     currentUser?.name ||
     "TRADER"
@@ -277,7 +279,7 @@ function SuccessRouteWrapper({ activeDeliveredEmail, onOpenEmailPreview, onOpenL
 function MainStoreApp() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { currentUser, userLibrary, needsUsername, addPurchasedProduct, refreshUserLibrary } = useAuth();
+  const { currentUser, launchUsernameHint, userLibrary, needsUsername, addPurchasedProduct, refreshUserLibrary } = useAuth();
   const recoveryInFlightRef = useRef(false);
   const toastTimerRef = useRef(null);
   const catalogTopRef = useRef(null);
@@ -1095,6 +1097,7 @@ function MainStoreApp() {
           element={
             <CatalogStorefront
               currentUser={currentUser}
+              launchUsernameHint={launchUsernameHint}
               storeSummary={storeSummary}
               selectedType={selectedType}
               setSelectedType={handleChangeType}

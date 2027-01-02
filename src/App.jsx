@@ -23,7 +23,7 @@ import { fetchProductStats } from "./services/downloadService";
 import { evaluatePromoCode } from "./utils/promoHelper";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "./firebase";
-import { Sparkles, RefreshCw, SearchX, Download, Star, X } from "lucide-react";
+import { Sparkles, RefreshCw, SearchX, Download, Star, X, LogIn } from "lucide-react";
 
 const PAGE_SIZE_MOBILE = 9;
 const PAGE_SIZE_WIDE = 15;
@@ -31,8 +31,8 @@ const PAGE_SIZE_WIDE = 15;
 // Catalog Storefront View Component
 function CatalogStorefront({
   currentUser,
-  launchUsernameHint,
   storeSummary,
+  onOpenAuth,
   selectedType,
   setSelectedType,
   selectedCategory,
@@ -53,13 +53,15 @@ function CatalogStorefront({
   onBuyNow,
   onAddToCart
 }) {
-  const usernameDisplay = (
-    currentUser?.username ||
-    launchUsernameHint ||
-    currentUser?.displayName ||
-    currentUser?.name ||
-    "TRADER"
-  ).toUpperCase();
+  const isSignedIn = Boolean(currentUser);
+  const usernameDisplay = isSignedIn
+    ? (
+        currentUser.username ||
+        currentUser.displayName ||
+        currentUser.name ||
+        "TRADER"
+      ).toUpperCase()
+    : "";
 
   const startIndex = (currentPage - 1) * pageSize;
   const displayedProducts = filteredProducts.slice(startIndex, startIndex + pageSize);
@@ -72,43 +74,63 @@ function CatalogStorefront({
 
   return (
     <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
-      {/* Sleek Compact Welcome Card */}
+      {/* Sleek Compact Storefront / Welcome Card */}
       <section className="relative rounded-2xl p-4 sm:p-6 glass-panel border border-[rgba(30,58,138,0.4)] overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-glow-orb-1 opacity-40 pointer-events-none" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
           <div className="space-y-1">
             <h1 className="text-lg sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2 flex-wrap">
-              <span>WELCOME</span>
-              <span className="text-emerald-400">
-                {usernameDisplay}
-              </span>
+              {isSignedIn ? (
+                <>
+                  <span>WELCOME</span>
+                  <span className="text-emerald-400">
+                    {usernameDisplay}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>JTG</span>
+                  <span className="text-emerald-400">THEMES STORE</span>
+                </>
+              )}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed [text-wrap:balance]">
               Original trading wallpapers and device packs for iPhone, Android, iPad, and desktop by Johnad Traders Group.
             </p>
           </div>
 
-          {(storeSummary?.totalDownloads > 0 || storeSummary?.totalReviews > 0) && (
-            <div className="flex items-center gap-3 shrink-0">
-              {storeSummary.totalDownloads > 0 && (
-                <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(30,58,138,0.4)] flex items-center gap-2">
-                  <Download className="w-3.5 h-3.5 text-emerald-400" />
-                  <div className="text-xs">
-                    <span className="font-extrabold text-white">{storeSummary.totalDownloads.toLocaleString()}</span>
-                    <span className="text-slate-400 ml-1">downloads</span>
+          {isSignedIn ? (
+            (storeSummary?.totalDownloads > 0 || storeSummary?.totalReviews > 0) && (
+              <div className="flex items-center gap-3 shrink-0">
+                {storeSummary.totalDownloads > 0 && (
+                  <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(30,58,138,0.4)] flex items-center gap-2">
+                    <Download className="w-3.5 h-3.5 text-emerald-400" />
+                    <div className="text-xs">
+                      <span className="font-extrabold text-white">{storeSummary.totalDownloads.toLocaleString()}</span>
+                      <span className="text-slate-400 ml-1">downloads</span>
+                    </div>
                   </div>
-                </div>
-              )}
-              {storeSummary.totalReviews > 0 && (
-                <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(30,58,138,0.4)] flex items-center gap-2">
-                  <Star className="w-3.5 h-3.5 fill-[#FFB800] text-[#FFB800]" />
-                  <div className="text-xs">
-                    <span className="font-extrabold text-white">{storeSummary.overallRating}</span>
-                    <span className="text-slate-400 ml-1">({storeSummary.totalReviews})</span>
+                )}
+                {storeSummary.totalReviews > 0 && (
+                  <div className="px-3.5 py-2 rounded-xl bg-[#0a0e29]/80 border border-[rgba(30,58,138,0.4)] flex items-center gap-2">
+                    <Star className="w-3.5 h-3.5 fill-[#FFB800] text-[#FFB800]" />
+                    <div className="text-xs">
+                      <span className="font-extrabold text-white">{storeSummary.overallRating}</span>
+                      <span className="text-slate-400 ml-1">({storeSummary.totalReviews})</span>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="self-start sm:self-auto px-4 min-h-11 rounded-xl glass-button-primary font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 cursor-pointer"
+            >
+              <LogIn className="w-4 h-4 shrink-0" />
+              <span>Sign In</span>
+            </button>
           )}
         </div>
       </section>
@@ -279,7 +301,7 @@ function SuccessRouteWrapper({ activeDeliveredEmail, onOpenEmailPreview, onOpenL
 function MainStoreApp() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { currentUser, launchUsernameHint, userLibrary, needsUsername, addPurchasedProduct, refreshUserLibrary } = useAuth();
+  const { currentUser, userLibrary, needsUsername, addPurchasedProduct, refreshUserLibrary } = useAuth();
   const recoveryInFlightRef = useRef(false);
   const toastTimerRef = useRef(null);
   const catalogTopRef = useRef(null);
@@ -338,7 +360,8 @@ function MainStoreApp() {
 
   // Modals State: Auth, Library, Support, Email Preview, License Gate
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [libraryOpenForUid, setLibraryOpenForUid] = useState(null);
+  const isLibraryOpen = Boolean(libraryOpenForUid && currentUser?.uid && libraryOpenForUid === currentUser.uid);
   const [openRecoveryOnLibrary, setOpenRecoveryOnLibrary] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -445,8 +468,8 @@ function MainStoreApp() {
 
   useEffect(() => {
     if (searchParams.get("library") === "open") {
-      if (currentUser) {
-        setIsLibraryOpen(true);
+      if (currentUser?.uid) {
+        setLibraryOpenForUid(currentUser.uid);
       } else {
         setIsAuthOpen(true);
       }
@@ -1018,14 +1041,14 @@ function MainStoreApp() {
   );
 
   const handleOpenSupportRecovery = useCallback(() => {
-    if (currentUser) {
+    if (currentUser?.uid) {
       setOpenRecoveryOnLibrary(true);
-      setIsLibraryOpen(true);
+      setLibraryOpenForUid(currentUser.uid);
     } else {
       setIsAuthOpen(true);
       showToast("Sign in to your JTG account, then open Support → Recover Missing Purchase.");
     }
-  }, [currentUser, showToast]);
+  }, [currentUser?.uid, showToast]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0a0e29] text-slate-100 selection:bg-[#127A3E] selection:text-white">
@@ -1052,7 +1075,7 @@ function MainStoreApp() {
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenLibrary={() => {
           setOpenRecoveryOnLibrary(false);
-          setIsLibraryOpen(true);
+          if (currentUser?.uid) setLibraryOpenForUid(currentUser.uid);
         }}
         onOpenSupport={() => setIsSupportOpen(true)}
       />
@@ -1097,8 +1120,8 @@ function MainStoreApp() {
           element={
             <CatalogStorefront
               currentUser={currentUser}
-              launchUsernameHint={launchUsernameHint}
               storeSummary={storeSummary}
+              onOpenAuth={() => setIsAuthOpen(true)}
               selectedType={selectedType}
               setSelectedType={handleChangeType}
               selectedCategory={selectedCategory}
@@ -1129,7 +1152,7 @@ function MainStoreApp() {
               onOpenEmailPreview={() => setIsEmailModalOpen(true)}
               onOpenLibrary={() => {
                 setOpenRecoveryOnLibrary(false);
-                if (currentUser) setIsLibraryOpen(true);
+                if (currentUser?.uid) setLibraryOpenForUid(currentUser.uid);
                 else setIsAuthOpen(true);
               }}
               setActiveDeliveredEmail={setActiveDeliveredEmail}
@@ -1203,7 +1226,7 @@ function MainStoreApp() {
         isOpen={isLibraryOpen}
         initialOpenRecovery={openRecoveryOnLibrary}
         onClose={() => {
-          setIsLibraryOpen(false);
+          setLibraryOpenForUid(null);
           setOpenRecoveryOnLibrary(false);
         }}
         onStatsUpdated={refreshProductStats}

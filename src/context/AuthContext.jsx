@@ -30,8 +30,7 @@ import {
 import {
   clearLegacyEmailCookie,
   setJtgUsernameCookie,
-  clearJtgUsernameCookie,
-  getLaunchUsernameHint
+  clearJtgUsernameCookie
 } from "../utils/cookieHelper";
 import {
   checkUsernameAvailabilityRemote,
@@ -43,8 +42,8 @@ import {
 
 const AuthContext = createContext();
 
-// Auto sign-out after 24 hours so users returning days or weeks later must sign in again
-const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// Auto sign-out after 3 hours so users returning later must sign in again
+const SESSION_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 const SESSION_TIMESTAMP_KEY = "jtg_login_at";
 
 const hydrateLibraryEntry = (entry) => {
@@ -75,17 +74,21 @@ const mergeLibraryEntries = (incoming = [], existing = []) => {
   return result;
 };
 
-const isSessionExpired = () => {
+const getSessionRemainingMs = () => {
   try {
     const raw = localStorage.getItem(SESSION_TIMESTAMP_KEY);
-    if (!raw) return true;
+    if (!raw) return 0;
     const loginAt = Number(raw);
-    if (!Number.isFinite(loginAt)) return true;
-    return Date.now() - loginAt > SESSION_MAX_AGE_MS;
+    if (!Number.isFinite(loginAt) || loginAt <= 0) return 0;
+    const elapsed = Date.now() - loginAt;
+    if (elapsed < 0 || elapsed >= SESSION_MAX_AGE_MS) return 0;
+    return SESSION_MAX_AGE_MS - elapsed;
   } catch {
-    return true;
+    return 0;
   }
 };
+
+const isSessionExpired = () => getSessionRemainingMs() <= 0;
 
 const markSessionLogin = () => {
   try {
@@ -140,7 +143,7 @@ const formatCurrentUser = (firebaseUser, profile = {}) => {
 };
 
 export function AuthProvider({ children }) {
-  const [launchUsernameHint, setLaunchUsernameHint] = useState(() => getLaunchUsernameHint());
+  const [launchUsernameHint, setLaunchUsernameHint] = useState("");
 
   const [currentUser, setCurrentUser] = useState(() => {
     clearLegacyEmailCookie();
@@ -151,13 +154,7 @@ export function AuthProvider({ children }) {
       }
       const saved = localStorage.getItem("jtg_user_session");
       const parsed = saved ? JSON.parse(saved) : null;
-      if (!parsed) return null;
-      const hint = getLaunchUsernameHint();
-      if (hint) {
-        const updated = { ...parsed, username: hint, name: hint };
-        localStorage.setItem("jtg_user_session", JSON.stringify(updated));
-        return updated;
-      }
+      if (!parsed || !parsed.uid) return null;
       return parsed;
     } catch {
       return null;
@@ -259,6 +256,7 @@ export function AuthProvider({ children }) {
         if (isSessionExpired()) {
           clearSessionStorage(firebaseUser.uid, firebaseUser.email);
           clearJtgUsernameCookie();
+          setLaunchUsernameHint("");
           setCurrentUser(null);
           setUserLibrary([]);
           setNeedsUsername(false);
@@ -269,12 +267,15 @@ export function AuthProvider({ children }) {
           return;
         }
 
-        // Hydrate immediately using launch hint if available while Firestore loads,
-        // then immediately overwrite with authoritative Firestore data.
+        // Hydrate immediately using uid-specific cached username while Firestore loads,
+        // then overwrite with authoritative Firestore data.
         const cleanEmail = normalizeEmail(firebaseUser.email);
-        const hint = getLaunchUsernameHint();
+        let cachedUidUsername = "";
+        try {
+          cachedUidUsername = localStorage.getItem(`jtg_username_${firebaseUser.uid}`) || "";
+        } catch {}
         const initialUser = formatCurrentUser(firebaseUser, {
-          username: hint || "",
+          username: cachedUidUsername || "",
           displayName: firebaseUser.displayName || "",
           photoURL: firebaseUser.photoURL || "",
         });
@@ -407,6 +408,7 @@ export function AuthProvider({ children }) {
         }
       } else {
         clearSessionStorage();
+        setLaunchUsernameHint("");
         setCurrentUser(null);
         setUserLibrary([]);
         setNeedsUsername(false);
@@ -504,6 +506,7 @@ export function AuthProvider({ children }) {
       clearSessionStorage();
       throw err;
     }
+    markSessionLogin();
     const user = result.user;
     const reconciledUser = await fetchUserData(user);
     const missingUsername = !reconciledUser?.username || Boolean(reconciledUser?.needsUsernameReset);
@@ -521,6 +524,7 @@ export function AuthProvider({ children }) {
       clearSessionStorage();
       throw err;
     }
+    markSessionLogin();
     const user = userCredential.user;
     const reconciledUser = await fetchUserData(user);
     const missingUsername = !reconciledUser?.username || Boolean(reconciledUser?.needsUsernameReset);
@@ -554,6 +558,7 @@ export function AuthProvider({ children }) {
       clearSessionStorage();
       throw err;
     }
+    markSessionLogin();
     const user = userCredential.user;
 
     const cleanDisplayName = String(name || "").trim() || cleanUsername;
@@ -580,7 +585,7 @@ export function AuthProvider({ children }) {
   };
 
   // Logout
-  const logout = async () => {
+  const logout = useCallback(async () => {
     const uid = auth.currentUser?.uid || currentUser?.uid || "";
     const email = auth.currentUser?.email || currentUser?.email || "";
     clearSessionStorage(uid, email);
@@ -594,7 +599,44 @@ export function AuthProvider({ children }) {
     } catch (e) {
       console.warn("Firebase signout error:", e);
     }
-  };
+  }, [currentUser?.uid, currentUser?.email]);
+
+  // Enforce the 3-hour session expiry while tabs stay open, return from background, or sign out in another tab
+  useEffect(() => {
+    if (!currentUser) return undefined;
+
+    const enforceExpiry = () => {
+      if (isSessionExpired()) {
+        logout();
+      }
+    };
+
+    const remainingMs = getSessionRemainingMs();
+    const delayMs = remainingMs > 0 ? remainingMs + 250 : 0;
+
+    const timerId = window.setTimeout(enforceExpiry, delayMs);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") enforceExpiry();
+    };
+    const onStorage = (e) => {
+      if (e.key === SESSION_TIMESTAMP_KEY || e.key === "jtg_user_session") {
+        if (!localStorage.getItem("jtg_user_session") || isSessionExpired()) {
+          logout();
+        }
+      }
+    };
+
+    window.addEventListener("focus", enforceExpiry);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("storage", onStorage);
+
+    return () => {
+      window.clearTimeout(timerId);
+      window.removeEventListener("focus", enforceExpiry);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [currentUser, logout]);
 
   // Account Deletion: Auth user + users/{uid} + usernames/{cleanUsername} + email_usernames/{cleanEmail} + caches + cookies
   const deleteAccount = useCallback(async () => {

@@ -3,7 +3,7 @@ import { normalizeUsername, isValidUsername } from "../../shared/jtgProfileEngin
 const PARENT_COOKIE_DOMAIN = ".johnadtradersgroup.name.ng";
 const USERNAME_COOKIE_NAME = "jtg_username";
 const LEGACY_EMAIL_COOKIE_NAME = "jtg_email";
-const COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 days
+const COOKIE_MAX_AGE_SECONDS = 3 * 60 * 60; // 3 hours
 
 function isJtgDomain() {
   if (typeof window === "undefined") return false;

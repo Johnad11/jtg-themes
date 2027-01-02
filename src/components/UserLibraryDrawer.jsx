@@ -107,7 +107,7 @@ export default function UserLibraryDrawer({
     }
   }, [currentUser?.email, userLibrary]);
 
-  if (!shouldRender) return null;
+  if (!shouldRender || !currentUser) return null;
 
   const handleDownload = async (item) => {
     const productId = item.product?.id || item.id;

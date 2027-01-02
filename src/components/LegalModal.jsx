@@ -110,7 +110,7 @@ export default function LegalModal({ activeTab, onChangeTab, onClose }) {
                   </li>
                   <li>
                     <strong className="text-slate-100">Browser storage:</strong> We use local browser storage to keep your
-                    cart, recover interrupted mobile payments, and expire idle sign-ins after 24 hours. We do not use
+                    cart, recover interrupted mobile payments, and expire idle sign-ins after 3 hours. We do not use
                     third-party ad tracking cookies.
                   </li>
                 </ul>

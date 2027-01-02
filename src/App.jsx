@@ -27,6 +27,29 @@ import { Sparkles, RefreshCw, SearchX, Download, Star, X, LogIn } from "lucide-r
 
 const PAGE_SIZE_MOBILE = 9;
 const PAGE_SIZE_WIDE = 15;
+const RESORT_INTERVAL_MS = 3 * 60 * 60 * 1000; // Re-sort catalog every 3 hours
+
+const getRotationBucket = (nowMs = Date.now()) => Math.floor(nowMs / RESORT_INTERVAL_MS);
+
+// Seeded SplitMix32 + Fisher-Yates shuffle so product order rotates unpredictably every 3 hours
+const buildRotatedOrderMap = (products, bucket) => {
+  const ids = products.map((p) => p.id);
+  let state = (bucket ^ 0x9e3779b9) >>> 0;
+  const nextRand = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let z = state;
+    z = Math.imul(z ^ (z >>> 15), z | 1);
+    z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
+    return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = ids.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(nextRand() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  const orderMap = new Map();
+  ids.forEach((id, idx) => orderMap.set(id, idx));
+  return orderMap;
+};
 
 // Catalog Storefront View Component
 function CatalogStorefront({
@@ -325,7 +348,36 @@ function MainStoreApp() {
   const [selectedType, setSelectedType] = useState("All");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedDevice, setSelectedDevice] = useState("All");
-  const [sortBy, setSortBy] = useState("featured");
+  const [sortBy, setSortBy] = useState("fresh");
+  const [rotationBucket, setRotationBucket] = useState(() => getRotationBucket());
+
+  useEffect(() => {
+    const syncBucket = () => {
+      const next = getRotationBucket();
+      setRotationBucket((prev) => (prev === next ? prev : next));
+    };
+
+    const nextBoundaryMs = (rotationBucket + 1) * RESORT_INTERVAL_MS;
+    const delayMs = Math.max(250, nextBoundaryMs - Date.now() + 100);
+    const timerId = window.setTimeout(syncBucket, delayMs);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncBucket();
+    };
+    window.addEventListener("focus", syncBucket);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.clearTimeout(timerId);
+      window.removeEventListener("focus", syncBucket);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [rotationBucket]);
+
+  const rotatedOrderMap = useMemo(
+    () => buildRotatedOrderMap(PRODUCTS, rotationBucket),
+    [rotationBucket]
+  );
   const [currentPage, setCurrentPage] = useState(() => {
     const raw = Number(new URLSearchParams(window.location.search).get("page") || 1);
     return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
@@ -615,7 +667,7 @@ function MainStoreApp() {
     setSelectedType("All");
     setSelectedCategory("All");
     setSelectedDevice("All");
-    setSortBy("featured");
+    setSortBy("fresh");
     setPageDirection("none");
     setCurrentPage(1);
     navigate("/");
@@ -1013,11 +1065,13 @@ function MainStoreApp() {
     }
     return true;
   }).sort((a, b) => {
-    if (sortBy === "price-low") return a.priceNGN - b.priceNGN;
-    if (sortBy === "price-high") return b.priceNGN - a.priceNGN;
-    if (sortBy === "rating") return b.rating - a.rating;
-    if (sortBy === "downloads") return b.downloads - a.downloads;
-    return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
+    const orderDiff = (rotatedOrderMap.get(a.id) ?? 0) - (rotatedOrderMap.get(b.id) ?? 0);
+    if (sortBy === "price-low") return a.priceNGN - b.priceNGN || orderDiff;
+    if (sortBy === "price-high") return b.priceNGN - a.priceNGN || orderDiff;
+    if (sortBy === "rating") return b.rating - a.rating || orderDiff;
+    if (sortBy === "downloads") return b.downloads - a.downloads || orderDiff;
+    if (sortBy === "featured") return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0) || orderDiff;
+    return orderDiff;
   });
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));

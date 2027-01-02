@@ -22,10 +22,10 @@ export default function FilterBar({
     selectedType !== "All" ||
     selectedCategory !== "All" ||
     selectedDevice !== "All" ||
-    sortBy !== "featured";
+    sortBy !== "fresh";
 
   const activeFilterCount =
-    (selectedDevice !== "All" ? 1 : 0) + (sortBy !== "featured" ? 1 : 0);
+    (selectedDevice !== "All" ? 1 : 0) + (sortBy !== "fresh" ? 1 : 0);
 
   const getDeviceIcon = (device) => {
     switch (device) {
@@ -187,6 +187,7 @@ export default function FilterBar({
               onChange={(e) => setSortBy(e.target.value)}
               className="bg-[#111633] text-slate-100 border border-[rgba(30,58,138,0.5)] rounded-xl px-3 min-h-11 sm:min-h-10 text-xs font-medium focus:outline-none focus:border-[#1BA657]"
             >
+              <option value="fresh">Fresh Mix (3h)</option>
               <option value="featured">Featured First</option>
               <option value="price-low">Price: Low to High</option>
               <option value="price-high">Price: High to Low</option>
